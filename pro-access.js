@@ -44,7 +44,7 @@
       freeIds();
       const holder = document.createElement('div');
       holder.innerHTML = html;
-      if (!holder.querySelector('[data-action="scan"]')) {
+      if (!holder.querySelector('[data-action="scan"], [data-action="barcode-scan"], .barcode-entry')) {
         const button = document.createElement('button');
         button.className = 'soft-button full';
         button.type = 'button';

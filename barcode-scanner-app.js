@@ -74,7 +74,7 @@
   const oldViewFoods = viewFoods;
   viewFoods = function () {
     const html = oldViewFoods();
-    return html.replace('<input class="search"', '<div class="barcode-entry"><button class="soft-button" type="button" data-action="barcode-scan">▦&nbsp; Сканировать штрих-код</button></div><input class="search"');
+    return html.replace('<input class="search"', '<div class="barcode-entry" style="margin:0 0 12px"><button class="soft-button" type="button" data-action="barcode-scan">Сканировать штрих-код</button></div><input class="search"');
   };
   const oldActions = actions;
   actions = function (name) {
