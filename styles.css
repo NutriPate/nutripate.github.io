@@ -352,6 +352,8 @@ body { overflow-x: hidden; }
   color: var(--muted);
 }
 .footer .brand, .footer a { color: var(--ink); text-decoration: none; }
+.footer-minimal { display: flex; justify-content: center; align-items: center; text-align: center; }
+.footer-minimal .brand { margin: 0 auto; }
 .social { display: flex; flex-wrap: wrap; gap: 14px; margin: 0; }
 .social a { font-weight: 800; }
 
