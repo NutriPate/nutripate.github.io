@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>NutriPate — сканер</title>
+  <style>
+    :root{color-scheme:light;font-family:Arial,sans-serif;color:#092f32;background:#fff}
+    *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#fff}
+    body{padding:12px;display:flex;flex-direction:column;gap:10px}
+    .hint{font-size:15px;line-height:1.4;color:#536e6b;min-height:40px}
+    .camera{position:relative;overflow:hidden;border-radius:16px;background:#092f32;min-height:220px;flex:1}
+    video{width:100%;height:100%;min-height:220px;max-height:58vh;object-fit:cover;display:block}
+    .frame{position:absolute;left:8%;right:8%;top:35%;height:28%;border:2px solid #13b5b5;border-radius:12px;box-shadow:0 0 0 999px #0003;pointer-events:none}
+    .manual{display:flex;gap:8px}.manual input{min-width:0;flex:1;border:1px solid #d5e4df;border-radius:12px;padding:12px;font-size:16px;color:#092f32}
+    button{border:0;border-radius:12px;padding:12px 16px;background:#13b5b5;color:#fff;font-weight:700;font-size:15px}
+    .hint.error{color:#9e3030}.hint.success{color:#087e7e}
+  </style>
+</head>
+<body>
+  <div class="hint" id="hint" role="status" aria-live="polite">Подготовка сканера…</div>
+  <div class="camera"><video id="video" autoplay playsinline muted></video><div class="frame"></div></div>
+  <div class="manual"><input id="manualCode" inputmode="numeric" autocomplete="off" placeholder="Или введите код с упаковки"><button id="sendCode" type="button">Найти</button></div>
+  <script src="zxing.min.js"></script>
+  <script>
+  (() => {
+    const hint = document.getElementById('hint');
+    const video = document.getElementById('video');
+    const input = document.getElementById('manualCode');
+    let controls = null;
+    let busy = false;
+    const deliver = (raw) => {
+      const code = String(raw || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
+      if (!code || busy) return;
+      busy = true;
+      controls?.stop();
+      video.srcObject?.getTracks?.().forEach((track) => track.stop());
+      hint.className = 'hint success';
+      hint.textContent = `Код считан: ${code}`;
+      const native = new URLSearchParams(location.search).get('target') === 'native';
+      if (native) {
+        fetch('/barcode-result?code=' + encodeURIComponent(code), { cache: 'no-store' }).catch(() => {});
+      } else {
+        window.parent.postMessage({ type: 'nutripate-barcode', code }, location.origin);
+      }
+    };
+    document.getElementById('sendCode').addEventListener('click', () => deliver(input.value));
+    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') deliver(input.value); });
+    (async () => {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        hint.className = 'hint error';
+        hint.textContent = 'Камера недоступна в этой среде. Введите штрих-код вручную.';
+        return;
+      }
+      if (!window.ZXing?.BrowserMultiFormatReader) {
+        hint.className = 'hint error';
+        hint.textContent = 'Не загрузился модуль сканирования. Можно ввести код вручную.';
+        return;
+      }
+      try {
+        const hints = new Map();
+        hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+          ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
+          ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
+          ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39,
+          ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODABAR
+        ]);
+        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+        const reader = new ZXing.BrowserMultiFormatReader(hints, 220);
+        controls = await reader.decodeFromVideoDevice(undefined, video, (result) => {
+          if (result) deliver(result.getText());
+        });
+        hint.textContent = 'Разрешите доступ к камере и наведите её на штрих-код упаковки.';
+      } catch (error) {
+        console.warn('Barcode camera unavailable', error);
+        hint.className = 'hint error';
+        hint.textContent = 'Не удалось открыть камеру. Разрешите доступ или введите код вручную.';
+      }
+    })();
+  })();
+  </script>
+</body>
+</html>

@@ -411,6 +411,36 @@
       : (pets.some((pet) => pet.id === source.activePetId) ? source.activePetId : ((pets[0] && pets[0].id) || null));
     const localSaved = local.savedAt || local.updatedAt || '';
     const remoteSaved = remote.savedAt || remote.updatedAt || '';
+    const mergePerPetMap = (key) => {
+      const merged = {};
+      if (isolated) return Object.assign({}, remote[key] || {});
+      [local, remote].forEach((side) => {
+        Object.entries(side[key] || {}).forEach(([id, value]) => {
+          if (!petIds.has(id)) return;
+          const prev = merged[id];
+          const sideSaved = side === remote ? remoteSaved : localSaved;
+          const stamp = value && typeof value === 'object'
+            ? String(value.updatedAt || value.updated_at || value.savedAt || sideSaved)
+            : String(sideSaved);
+          if (!prev || stamp >= prev.stamp) merged[id] = { stamp, value };
+        });
+      });
+      return Object.fromEntries(Object.entries(merged).map(([id, item]) => [id, item.value]));
+    };
+    const barcodeMap = {};
+    const barcodeMapAt = {};
+    (isolated ? [remote] : [local, remote]).forEach((side) => {
+      Object.entries(side.barcodeMap || {}).forEach(([rawCode, foodId]) => {
+        const code = String(rawCode || '').replace(/[^0-9a-z]/gi, '').toUpperCase();
+        if (!code || !foodId) return;
+        const sideSaved = side === remote ? remoteSaved : localSaved;
+        const stamp = String((side.barcodeMapAt || {})[rawCode] || (side.barcodeMapAt || {})[code] || sideSaved);
+        if (stamp >= (barcodeMapAt[code] || '')) {
+          barcodeMap[code] = String(foodId);
+          barcodeMapAt[code] = stamp;
+        }
+      });
+    });
     const feedDiary = {};
     const weightDiary = {};
     if (!isolated) {
@@ -522,7 +552,9 @@
       weightDiary: history.weightDiary || {},
       diaryDay: source.diaryDay || null,
       reminders: Object.assign({}, source.reminders || {}),
-      stock: source.stock || {},
+      stock: mergePerPetMap('stock'),
+      barcodeMap,
+      barcodeMapAt,
       savedAt: remoteWins ? (remote.updatedAt || remote.savedAt || new Date().toISOString()) : (local.savedAt || new Date().toISOString()),
       sessionClosed: false,
       pro,
@@ -542,22 +574,42 @@
     if (!data.session) return;
     if (!lastRemoteAt) return;
     const rev = localRev;
-    const fresh = await client.from('app_states').select('state, updated_at').limit(1);
-    const serverRow = fresh.data && fresh.data[0];
-    const serverAt = serverRow && serverRow.updated_at;
-    const serverState = mirrorHistory((serverRow && serverRow.state) || {});
-    if (serverAt) serverState.updatedAt = serverAt;
-    const payload = slim(mergeStates(window.nutripateReadState(), serverState, accountEmail, false).state);
-    if (accountEmail) payload.owner.email = accountEmail;
-    const serial = JSON.stringify(payload);
-    if (serial === lastPayload) return;
     const user = data.session.user;
-    const now = new Date().toISOString();
-    const saved = await client.from('app_states').upsert({ user_id: user.id, state: payload, updated_at: now }, { onConflict: 'user_id' });
-    if (saved.error) {
-      console.warn(saved.error.message);
-      return;
+    let payload = null;
+    let serial = '';
+    let now = '';
+    let committed = false;
+    for (let attempt = 0; attempt < 8; attempt += 1) {
+      const fresh = await client.from('app_states').select('state, updated_at').eq('user_id', user.id).limit(1);
+      if (fresh.error) throw fresh.error;
+      const serverRow = fresh.data && fresh.data[0];
+      const serverAt = serverRow && serverRow.updated_at;
+      const serverState = mirrorHistory((serverRow && serverRow.state) || {});
+      if (serverAt) serverState.updatedAt = serverAt;
+      payload = slim(mergeStates(window.nutripateReadState(), serverState, accountEmail, false).state);
+      if (accountEmail) payload.owner.email = accountEmail;
+      const nextMs = Math.max(Date.now(), serverAt ? Date.parse(serverAt) + 1 : 0);
+      now = new Date(nextMs).toISOString();
+      payload.updatedAt = now;
+      serial = JSON.stringify(payload);
+      if (serial === lastPayload) return;
+      const row = { user_id: user.id, state: payload, updated_at: now };
+      let saved;
+      if (serverRow) {
+        saved = await client.from('app_states').update({ state: payload, updated_at: now })
+          .eq('user_id', user.id).eq('updated_at', serverAt).select('updated_at');
+      } else {
+        saved = await client.from('app_states').insert(row).select('updated_at');
+        if (saved.error && saved.error.code === '23505') {
+          await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
+          continue;
+        }
+      }
+      if (saved.error) throw saved.error;
+      if (saved.data && saved.data.length) { committed = true; break; }
+      await new Promise((resolve) => setTimeout(resolve, 30 * (attempt + 1)));
     }
+    if (!committed) throw new Error('Изменения не удалось записать из-за параллельного сохранения. Повторите попытку.');
     const profile = {
       user_id: user.id,
       display_name: (payload.owner && payload.owner.name) || '',
@@ -573,7 +625,13 @@
     localRev += 1;
     if (syncing) return;
     clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => { pushAccount().catch(() => {}); }, 400);
+    pushTimer = setTimeout(() => {
+      pushAccount().catch((error) => {
+        console.warn('NutriPate sync did not complete', error);
+        window.nutripateLastSyncError = error;
+        if (typeof window.toast === 'function') window.toast('Не удалось синхронизировать данные. Проверьте интернет и повторите сохранение.');
+      });
+    }, 400);
   }
 
   window.nutripateAfterSave = schedulePush;
