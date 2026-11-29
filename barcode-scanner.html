@@ -29,9 +29,21 @@
     const input = document.getElementById('manualCode');
     let controls = null;
     let busy = false;
+    const isRetailGtin = (code) => {
+      if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return false;
+      const body = code.slice(0, -1);
+      let sum = 0;
+      for (let i = body.length - 1, offset = 0; i >= 0; i--, offset++) sum += Number(body[i]) * (offset % 2 === 0 ? 3 : 1);
+      return (10 - (sum % 10)) % 10 === Number(code.at(-1));
+    };
     const deliver = (raw) => {
       const code = String(raw || '').replace(/[^0-9A-Za-z]/g, '').toUpperCase();
-      if (!code || busy) return;
+      if (busy) return;
+      if (!isRetailGtin(code)) {
+        hint.className = 'hint error';
+        hint.textContent = 'Это не полный штрих-код товара. Поместите все цифры под полосами в рамку.';
+        return;
+      }
       busy = true;
       controls?.stop();
       video.srcObject?.getTracks?.().forEach((track) => track.stop());
@@ -61,9 +73,7 @@
         const hints = new Map();
         hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
           ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
-          ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E,
-          ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39,
-          ZXing.BarcodeFormat.ITF, ZXing.BarcodeFormat.CODABAR
+          ZXing.BarcodeFormat.UPC_A
         ]);
         hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
         const reader = new ZXing.BrowserMultiFormatReader(hints, 220);

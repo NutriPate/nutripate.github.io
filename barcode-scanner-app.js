@@ -3,15 +3,15 @@
   const escText = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
   const verifiedBarcodeIds = Object.freeze({ '4627109380206': 'food-4lapy-008' });
   const foodByCode = (code) => {
-    const savedId = (state.barcodeMap || {})[code];
-    if (savedId) {
-      const saved = foodById(savedId);
-      if (saved) return saved;
-    }
     const verifiedId = verifiedBarcodeIds[code];
     if (verifiedId) {
       const verifiedFood = foodById(verifiedId);
       if (verifiedFood) return verifiedFood;
+    }
+    const savedId = (state.barcodeMap || {})[code];
+    if (savedId) {
+      const saved = foodById(savedId);
+      if (saved) return saved;
     }
     const fields = ['barcode', 'barCode', 'ean', 'ean13', 'ean8', 'gtin', 'upc', 'upcA', 'upcE', 'article', 'sku', 'vendorCode'];
     return catalog.find((food) => fields.some((field) => {
@@ -75,7 +75,7 @@
     if (button) window.nutripateChooseBarcodeFood(button.dataset.barcodeFood);
   });
   window.nutripateOpenBarcodeScanner = () => {
-    openModal(`<h2>Сканер штрих-кода</h2><p class="muted">Поместите весь штрих-код внутрь рамки. Можно также ввести цифры вручную.</p><iframe title="Сканер штрих-кода" src="/barcode-scanner.html?target=web&v=barcode-frame-2" allow="camera; autoplay" style="display:block;width:100%;height:min(62vh,560px);min-height:350px;border:0;border-radius:16px;background:#fff"></iframe><button class="soft-button full" type="button" onclick="modal.close()">Закрыть</button>`);
+    openModal(`<h2>Сканер штрих-кода</h2><p class="muted">Поместите все цифры товарного штрих-кода внутрь рамки. Можно также ввести цифры вручную.</p><iframe title="Сканер штрих-кода" src="/barcode-scanner.html?target=web&v=barcode-frame-3" allow="camera; autoplay" style="display:block;width:100%;height:min(62vh,560px);min-height:350px;border:0;border-radius:16px;background:#fff"></iframe><button class="soft-button full" type="button" onclick="modal.close()">Закрыть</button>`);
   };
   const oldViewFoods = viewFoods;
   viewFoods = function () {
