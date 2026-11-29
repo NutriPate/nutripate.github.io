@@ -251,3 +251,5 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .modal .form label input[type="checkbox"]:checked{background:#13b5b5}
 .modal .form label input[type="checkbox"]:checked::before{transform:translateX(18px)}
 .modal .form label input[type="checkbox"]:focus-visible{outline:3px solid #13b5b566;outline-offset:2px}
+#barcodeFoodMatches{display:grid;gap:10px;margin-top:12px}
+#barcodeFoodMatches>.barcode-food-option{margin:0}
