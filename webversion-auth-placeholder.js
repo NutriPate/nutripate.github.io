@@ -401,6 +401,14 @@
     const pro = Boolean(proOnAccount || remote.pro || local.pro);
     const proPlan = pro ? (local.pro ? (local.proPlan || 'account') : (remote.proPlan || 'account')) : null;
     const source = remoteWins ? remote : local;
+    const localActiveAt = String(local.activePetAt || '');
+    const remoteActiveAt = String(remote.activePetAt || '');
+    const activeSide = (localActiveAt || remoteActiveAt)
+      ? (localActiveAt > remoteActiveAt ? local : remote)
+      : (pets.some((pet) => pet.id === remote.activePetId) ? remote : (pets.some((pet) => pet.id === local.activePetId) ? local : source));
+    const activePetId = pets.some((pet) => pet.id === activeSide.activePetId)
+      ? activeSide.activePetId
+      : (pets.some((pet) => pet.id === source.activePetId) ? source.activePetId : ((pets[0] && pets[0].id) || null));
     const localSaved = local.savedAt || local.updatedAt || '';
     const remoteSaved = remote.savedAt || remote.updatedAt || '';
     const feedDiary = {};
@@ -492,8 +500,8 @@
     }
     const state = {
       pets,
-      activePetId: pets.some((pet) => pet.id === ((String(local.activePetAt || '') >= String(remote.activePetAt || '')) ? local.activePetId : remote.activePetId)) ? ((String(local.activePetAt || '') >= String(remote.activePetAt || '')) ? local.activePetId : remote.activePetId) : (pets.some((pet) => pet.id === source.activePetId) ? source.activePetId : ((pets[0] && pets[0].id) || null)),
-      activePetAt: String(local.activePetAt || '') >= String(remote.activePetAt || '') ? (local.activePetAt || '') : (remote.activePetAt || ''),
+      activePetId,
+      activePetAt: laterStamp(localActiveAt, remoteActiveAt),
       onboardingDone: pets.length > 0,
       owner,
       selectedFoods,
@@ -730,6 +738,7 @@
       window.nutripateReplaceState({
         pets: [],
         activePetId: null,
+        activePetAt: '',
         owner: { name: '', email: '', privacyConsent: false },
         selectedFoods: {},
         favorites: [],
