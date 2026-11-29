@@ -9,6 +9,7 @@
   let channel = null;
   let queue = [];
   let timer = 0;
+  let queueUid = '';
 
   function token() {
     return typeof window.nutripateAccountToken === 'function' ? window.nutripateAccountToken() : '';
@@ -34,13 +35,15 @@
     window.nutripateApplyRemote(events);
   }
 
-  function enqueue(table, payload) {
+  function enqueue(table, payload, uid) {
+    if (queueUid && queueUid !== uid) { queue = []; clearTimeout(timer); }
+    queueUid = uid;
     queue.push({ table, new: payload.new, old: payload.old });
     clearTimeout(timer);
     timer = setTimeout(() => {
       const batch = queue;
       queue = [];
-      applyBatch(batch);
+      if (userId(token()) === uid) applyBatch(batch);
     }, 300);
   }
 
@@ -48,11 +51,14 @@
     const access = token();
     const uid = userId(access);
     if (!access || !uid) return;
+    queue = [];
+    clearTimeout(timer);
+    queueUid = uid;
     if (client.realtime && client.realtime.setAuth) client.realtime.setAuth(access);
     if (channel) client.removeChannel(channel);
     channel = client.channel('nutripate-' + uid)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pets', filter: 'user_id=eq.' + uid }, (payload) => enqueue('pets', payload))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: 'auth_user_id=eq.' + uid }, (payload) => enqueue('subscriptions', payload))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'pets', filter: 'user_id=eq.' + uid }, (payload) => enqueue('pets', payload, uid))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: 'auth_user_id=eq.' + uid }, (payload) => enqueue('subscriptions', payload, uid))
       .subscribe();
   }
 

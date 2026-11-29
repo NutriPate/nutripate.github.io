@@ -1,7 +1,10 @@
 // Safety switch: accounts and OTP login stay enabled, but account state never
 // leaves this device and cloud state is never pulled while this is true.
 const SYNC_FROZEN=false;
-const stateKey='nutripate-web-state-v1';
+const stateKey='nutripate-web-state-v2';
+const legacyStateKey='nutripate-web-state-v1';
+const tokenUserId=value=>{try{const p=String(value||'').split('.')[1]||'',n=p.replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(atob(n+'='.repeat((4-n.length%4)%4))).sub||''}catch{return ''}};
+const accountStateKey=uid=>'nutripate-web-account-'+String(uid||'');
 const fallbackFoods=[
  {id:'demo-1',name:'Sterilised 37',brand:'Royal Canin',species:'cat',form:'dry',kcalPer100g:367,proteinPer100g:37,fatPer100g:12,tier:'premium',image:'assets/foods_white/catalog-rcat-ajo01.jpg',composition:'Белок, рис, кукуруза, жиры и функциональные добавки.'},
  {id:'demo-2',name:'Indoor 27',brand:'Royal Canin',species:'cat',form:'dry',kcalPer100g:374,proteinPer100g:27,fatPer100g:13,tier:'premium',image:'assets/foods_white/catalog-rcat-ajo-fs.jpg',composition:'Рацион для домашних кошек с умеренной активностью.'},
@@ -9,11 +12,11 @@ const fallbackFoods=[
 ];
 let catalog=[]; let tab='today'; let diaryTab='feed'; let weightPeriod='week'; let query=''; let foodFilter='all'; let foodLimitWeb=8;
 const $=id=>document.getElementById(id);
-const loadState=()=>{try{return JSON.parse(localStorage.getItem(stateKey))||{}}catch{return {}}};
+const loadState=()=>{try{const raw=JSON.parse(localStorage.getItem(stateKey)||localStorage.getItem(legacyStateKey)||'{}')||{},uid=tokenUserId(raw.account?.token);if(!uid)return raw;return JSON.parse(localStorage.getItem(accountStateKey(uid))||'null')||Object.assign({},raw,{pets:[],activePetId:null,selectedFoods:{},favorites:[],feedEntries:[],weights:[]})}catch{return {}}};
 let state=Object.assign({pets:[],activePetId:null,owner:{name:'',email:'',privacyConsent:false},selectedFoods:{},favorites:[],feedEntries:[],weights:[],diaryDay:null},loadState());state.pets=Array.isArray(state.pets)?state.pets:[];state.feedEntries=Array.isArray(state.feedEntries)?state.feedEntries:[];state.weights=Array.isArray(state.weights)?state.weights:[];state.favorites=Array.isArray(state.favorites)?state.favorites:[];state.selectedFoods=state.selectedFoods&&typeof state.selectedFoods==='object'?state.selectedFoods:{};
 function normalizePet(p){const q=petDefaults(p);q.weight=Number(p?.weightKg??p?.weight??q.weight)||4.2;q.weightKg=q.weight;q.targetWeight=p?.targetWeightKg??p?.targetWeight??null;q.targetWeightKg=q.targetWeight;q.ageMonths=Number(p?.ageMonths??q.ageMonths??24);q.diagnoses=q.diagnoses?.length?q.diagnoses:['healthy'];q.allergens=q.allergens||[];q.activity=q.activity||'medium';q.sterilized=q.sterilized!==false;return q}
 state.pets=(state.pets||[]).map(normalizePet);state.owner=Object.assign({name:'',email:'',privacyConsent:false},state.owner||{});if(state.pets.length===1&&state.pets[0].id==='luna'&&state.pets[0].name==='Луна'&&!state.feedEntries.length&&!state.weights.length){state.pets=[];state.activePetId=null;localStorage.setItem(stateKey,JSON.stringify(state));}
-const save=()=>{const now=new Date().toISOString();if(!state._applyingCloud){state.savedAt=now;state.updatedAt=now}state.pets=(state.pets||[]).map(pet=>{const snap=JSON.stringify(Object.assign({},pet,{updatedAt:null}));const prev=(window.__petSnap||{})[pet.id];if(prev&&prev!==snap)pet.updatedAt=now;if(!pet.updatedAt)pet.updatedAt=now;window.__petSnap=window.__petSnap||{};window.__petSnap[pet.id]=JSON.stringify(Object.assign({},pet,{updatedAt:null}));return pet});const screen=state.authScreen;delete state.authScreen;localStorage.setItem(stateKey,JSON.stringify(state));if(screen)state.authScreen=screen;if(window.nutripateAfterSave)window.nutripateAfterSave()};
+const save=()=>{const now=new Date().toISOString();if(!state._applyingCloud){state.savedAt=now;state.updatedAt=now}state.pets=(state.pets||[]).map(pet=>{const snap=JSON.stringify(Object.assign({},pet,{updatedAt:null}));const prev=(window.__petSnap||{})[pet.id];if(prev&&prev!==snap)pet.updatedAt=now;if(!pet.updatedAt)pet.updatedAt=now;window.__petSnap=window.__petSnap||{};window.__petSnap[pet.id]=JSON.stringify(Object.assign({},pet,{updatedAt:null}));return pet});const screen=state.authScreen;delete state.authScreen;const snapshot=JSON.stringify(state);localStorage.setItem(stateKey,snapshot);const uid=tokenUserId(state.account?.token);if(uid)localStorage.setItem(accountStateKey(uid),snapshot);if(screen)state.authScreen=screen;if(!window.nutripateCloudPushSuppressed&&window.nutripateAfterSave)window.nutripateAfterSave()};
 window.nutripateReadState=function(){return JSON.parse(JSON.stringify(state));};
 window.nutripateReplaceState=function(next){const account=state.account;const screen=state.authScreen;const prevFoods=Object.assign({},state.selectedFoods||{});const prevSet=Object.assign({},state.foodSetAt||{});const prevRation=Object.assign({},state.ration||{});const prevRationAt=Object.assign({},state.rationSetAt||{});const tombs=Object.assign({},state.petTombstones||{},(next&&next.petTombstones)||{});const removed=new Set([].concat(state.removedPetIds||[],(next&&next.removedPetIds)||[],Object.keys(tombs)).map(String));state=Object.assign({},next||{});state.account=account||{token:'',email:'',name:''};if(screen)state.authScreen=screen;state.petTombstones=tombs;state.removedPetIds=[...removed];state.pets=(Array.isArray(state.pets)?state.pets:[]).filter((pet)=>pet&&!removed.has(String(pet.id))).map(normalizePet);state.selectedFoods=Object.assign({},state.selectedFoods||{});Object.keys(prevFoods).forEach(id=>{const prev=prevFoods[id];if(!prev)return;if(prev==='__not_selected__'){state.selectedFoods[id]='__not_selected__';state.foodSetAt=Object.assign({},state.foodSetAt,{[id]:String(prevSet[id]||new Date().toISOString())});return}const incoming=state.selectedFoods[id];const prevAt=String(prevSet[id]||'');const nextAt=String((state.foodSetAt||{})[id]||'');if(!incoming||incoming==='__not_selected__'||(prevAt&&prevAt>=nextAt)){state.selectedFoods[id]=prev;state.foodSetAt=Object.assign({},state.foodSetAt,{[id]:prevAt||new Date().toISOString()});state.foodChoiceSource=Object.assign({},state.foodChoiceSource,{[id]:prev});state.foodChoiceConfirmed=Object.assign({},state.foodChoiceConfirmed,{[id]:prev})}});state.ration=Object.assign({},state.ration||{});Object.keys(prevRation).forEach(id=>{const prev=prevRation[id]||{};const prevId=prev.secondaryId;if(!prevId)return;const prevAt=String(prevRationAt[id]||'');const nextAt=String((state.rationSetAt||{})[id]||'');const incoming=(state.ration||{})[id]||{};if(!incoming.secondaryId||(prevAt&&prevAt>=nextAt)){state.ration[id]=prev;state.rationSetAt=Object.assign({},state.rationSetAt,{[id]:prevAt||new Date().toISOString()})}});const keep=window.nutripateAfterSave;window.nutripateAfterSave=null;save();window.nutripateAfterSave=keep;if(!document.getElementById('webAuthCode')&&typeof render==='function')render();};
 const activePet=()=>state.pets.find(p=>p.id===state.activePetId)||state.pets[0];
@@ -672,15 +675,22 @@ render();
   let cloudSyncTimer = 0;
   let cloudSyncBusy = false;
   let cloudHydrated = false;
+  let activeCloudUid = tokenUserId(state.account?.token);
+  let authGeneration = 0;
   const cloudMoment = value => {
     const time = Date.parse(String(value || ""));
     return Number.isFinite(time) ? time : 0;
   };
   async function pullCloudState() {
     if (SYNC_FROZEN || !state.account?.token || state._applyingCloud || cloudSyncBusy) return;
+    const token = state.account.token;
+    const uid = tokenUserId(token);
+    const generation = authGeneration;
+    if (!uid || uid !== activeCloudUid) return;
     cloudSyncBusy = true;
     try {
       const remote = await api("/api/me/state");
+      if (generation !== authGeneration || uid !== activeCloudUid || token !== state.account?.token) return;
       const remoteState = remote?.state || {};
       const remoteAt = cloudMoment(remote.updatedAt || remoteState.updatedAt);
       const localAt = cloudMoment(state.savedAt || state.updatedAt);
@@ -705,7 +715,11 @@ render();
   }
   async function pullPetRows() {
     if (SYNC_FROZEN || !state.account?.token || typeof window.nutripateApplyRemote !== 'function') return;
-    const rows = await supabaseFetch('/rest/v1/pets?select=*&order=updated_at.desc');
+    const token = state.account.token;
+    const uid = tokenUserId(token);
+    if (!uid || uid !== activeCloudUid) return;
+    const rows = await supabaseFetch('/rest/v1/pets?select=*&user_id=eq.' + encodeURIComponent(uid) + '&order=updated_at.desc');
+    if (token !== state.account?.token || uid !== activeCloudUid) return;
     if (!Array.isArray(rows)) return;
     window.nutripateApplyRemote(rows.map((row) => ({ table: 'pets', new: row })));
   }
@@ -721,12 +735,18 @@ render();
   window.nutripateAccountToken = () => (state.account && state.account.token) || '';
   window.nutripateAfterSave = function () {
     if (SYNC_FROZEN || !state.account.token || state._applyingCloud) return;
+    const token = state.account.token;
+    const uid = tokenUserId(token);
+    const generation = authGeneration;
+    if (!uid || uid !== activeCloudUid) return;
     clearTimeout(pushTimer);
     pushTimer = setTimeout(async () => {
+      if (generation !== authGeneration || token !== state.account?.token || uid !== activeCloudUid) return;
       if (cloudSyncBusy) return;
       cloudSyncBusy = true;
       try {
         const remote = await api("/api/me/state");
+      if (generation !== authGeneration || token !== state.account?.token || uid !== activeCloudUid) return;
         const remoteAt = cloudMoment(remote?.updatedAt || remote?.state?.updatedAt || remote?.state?.savedAt);
         const localAt = cloudMoment(state.savedAt || state.updatedAt);
         if (remoteAt > localAt) {
@@ -821,6 +841,11 @@ render();
     const previousAccount = Object.assign({}, state.account || {});
     const previousOwnerEmail = String(state.owner?.email || "").trim().toLowerCase();
     const localDraft = JSON.parse(JSON.stringify(state));
+    authGeneration += 1;
+    clearInterval(cloudSyncTimer);
+    clearTimeout(pushTimer);
+    cloudSyncBusy = false;
+    cloudHydrated = false;
     state.authError = "";
     try {
       const data = await api("/api/auth/verify-code", {
@@ -834,6 +859,7 @@ render();
         }),
       });
       state.account = { token: data.token, email: data.user.email, name: data.user.name || "" };
+      activeCloudUid = tokenUserId(data.token);
       const remote = SYNC_FROZEN ? { state: JSON.parse(JSON.stringify(localDraft)) } : await api("/api/me/state");
       const cloud = (remote && remote.state) || {};
       const hasCloudData = Boolean(cloud.updatedAt || cloud.savedAt || (cloud.pets || []).length || cloud.owner?.email);
@@ -850,10 +876,12 @@ render();
         state.owner = Object.assign({}, state.owner, { name: data.user.name || state.owner.name || "", email: data.user.email, privacyConsent: true });
       }
       state.authScreen = null;
-      cloudHydrated = canClaimDraft;
+      cloudHydrated = true;
       state.authCode = "";
       state.authHint = "";
+      window.nutripateCloudPushSuppressed = true;
       save();
+      window.nutripateCloudPushSuppressed = false;
       supabaseFetch('/rest/v1/rpc/claim_pending_subscriptions', { method: 'POST', body: '{}' }).catch(() => {});
       startCloudSync();
       toast(SYNC_FROZEN ? "Аккаунт открыт · синхронизация приостановлена" : (state.pets.length ? "Аккаунт открыт, питомцы подтянулись" : (purpose === "register" ? "Аккаунт сохранён" : "Вы вошли")));
@@ -885,6 +913,10 @@ render();
     if (name === "login") { state.authScreen = "login"; state.authError = ""; render(); return; }
     if (name === "register") { state.authScreen = "register"; state.authError = ""; render(); return; }
     if (name === "logout") {
+      authGeneration += 1;
+      activeCloudUid = "";
+      clearTimeout(pushTimer);
+      cloudSyncBusy = false;
       cloudHydrated = false;
       state.account = { token: "", email: "", name: "" };
       state.pets = [];
