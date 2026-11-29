@@ -662,7 +662,7 @@
         else if (!subs.error) serverPro = { pro: false, proUntil: null, proPlan: null };
       } catch (e) {}
       const rev = localRev;
-      const stored = await client.from('app_states').select('state, updated_at').limit(1);
+      const stored = await client.from('app_states').select('state, updated_at').eq('user_id', data.user.id).limit(1);
       if (stored.error) throw stored.error;
       const row = stored.data && stored.data[0];
       const remote = mirrorHistory((row && row.state) || (data.user.user_metadata && data.user.user_metadata.nutripate) || {});
