@@ -787,7 +787,8 @@
   }
 
   client.auth.onAuthStateChange((event) => {
-    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') pullAccount().catch(() => {});
+    // Run Supabase reads after the auth callback releases its internal lock.
+    if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(() => pullAccount().catch(() => {}), 0);
     if (event === 'SIGNED_OUT') {
       accountEmail = '';
       if (typeof window.nutripateClearSupabaseSession === 'function') window.nutripateClearSupabaseSession();
