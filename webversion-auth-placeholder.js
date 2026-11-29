@@ -42,6 +42,9 @@
     .web-auth-code{letter-spacing:.24em}
     .web-auth-note{font-size:12px;color:#53716f;margin-top:14px}
     .web-auth-error{color:#9b3b3b}
+    .web-account-pro-status{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border:1px solid #cce5df;border-radius:14px;background:#effaf8;color:#07383a}
+    .web-account-pro-status b{font:600 14px Montserrat,sans-serif}
+    .web-account-pro-status span{color:#405f5c;font:14px/1.45 Montserrat,sans-serif}
     .web-auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
     .web-auth-actions .primary,.web-auth-actions .soft-button{width:100%;min-height:48px}
     .web-auth-form label.web-auth-consent{display:flex;align-items:flex-start;gap:10px;color:#07383a;font-size:14px}
@@ -80,7 +83,7 @@
 
   const authScreen = () => {
     if (authMode === 'account' && accountEmail) {
-      return `<section class="web-auth-screen"><button class="web-auth-back" type="button" data-web-auth="back">‹ Назад</button><h1>Аккаунт</h1><p>Укажите почту и запросите одноразовый код. Пароль не нужен.</p><div class="web-auth-form"><label>Почта<input id="webAuthEmail" type="email" autocomplete="email" value="${htmlEscape(accountEmail)}" placeholder="you@example.com"></label><label>Одноразовый код<input id="webAuthCode" class="web-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><button class="soft-button full" type="button" data-web-auth="login">Получить код</button><button class="primary full" type="button" data-web-auth="enter">Войти</button>${ownNameForm()}<button class="soft-button full" type="button" data-web-auth="logout">Выйти</button></div><p class="web-auth-note" id="webAuthNote">Код приходит письмом от NutriPate.</p></section>`;
+      return `<section class="web-auth-screen"><button class="web-auth-back" type="button" data-web-auth="back">‹ Назад</button><h1>Аккаунт</h1><div class="web-account-pro-status"><b>${htmlEscape(proStatus().title)}</b><span>${htmlEscape(proStatus().detail)}</span></div><p>Укажите почту и запросите одноразовый код. Пароль не нужен.</p><div class="web-auth-form"><label>Почта<input id="webAuthEmail" type="email" autocomplete="email" value="${htmlEscape(accountEmail)}" placeholder="you@example.com"></label><label>Одноразовый код<input id="webAuthCode" class="web-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><button class="soft-button full" type="button" data-web-auth="login">Получить код</button><button class="primary full" type="button" data-web-auth="enter">Войти</button>${ownNameForm()}<button class="soft-button full" type="button" data-web-auth="logout">Выйти</button></div><p class="web-auth-note" id="webAuthNote">Код приходит письмом от NutriPate.</p></section>`;
     }
     if (authMode === 'signup') {
       return `<section class="web-auth-screen"><button class="web-auth-back" type="button" data-web-auth="back">‹ Назад</button><h1>Создать аккаунт</h1><p>Имя, почта и одноразовый пароль из письма.</p><div class="web-auth-form"><label>Имя<input id="webAuthName" type="text" autocomplete="name" placeholder="Как к вам обращаться"></label><label>Почта<input id="webAuthEmail" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Одноразовый пароль<input id="webAuthCode" class="web-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><label class="web-auth-consent"><input id="webAuthConsent" type="checkbox"><span>Я согласен(на) на обработку персональных данных</span></label><a class="policy-link" href="/privacy-policy.pdf" target="_blank" rel="noopener">Открыть политику</a><button class="soft-button full" type="button" data-web-auth="signup">Получить код</button><button class="primary full" type="button" data-web-auth="create">Создать аккаунт</button></div><p class="web-auth-note" id="webAuthNote">Без галочки аккаунт не создаётся.</p></section>`;
@@ -160,9 +163,15 @@
 
   function accountSection() {
     if (accountEmail) {
-      return `<section class="more-section" id="accountAnchor"><h2>Аккаунт</h2><p class="muted">Почта ${htmlEscape(accountEmail)}</p>${ownNameForm()}<button class="soft-button full" type="button" data-web-auth="logout">Выйти</button></section>`;
+      const pro = proStatus();
+      return `<section class="more-section" id="accountAnchor"><h2>Аккаунт</h2><p class="muted">Почта ${htmlEscape(accountEmail)}</p><div class="web-account-pro-status"><b>${htmlEscape(pro.title)}</b><span>${htmlEscape(pro.detail)}</span></div>${ownNameForm()}<button class="soft-button full" type="button" data-web-auth="logout">Выйти</button></section>`;
     }
     return `<section class="more-section" id="accountAnchor"><h2>Аккаунт</h2><p class="muted">Имя, почта и одноразовый пароль из письма.</p><div class="web-auth-actions"><button class="primary full" type="button" data-web-auth="open-login">Войти</button><button class="soft-button full" type="button" data-web-auth="open-signup">Создать аккаунт</button></div></section>`;
+  }
+
+  function proStatus() {
+    if (typeof window.nutripateProStatus === 'function') return window.nutripateProStatus();
+    return { title: state && state.pro ? 'PRO активен' : 'PRO не активен', detail: state && state.proUntil ? 'Срок действия указан в профиле подписки.' : 'На аккаунте нет действующей подписки.' };
   }
 
   function accountPointer() {
@@ -560,6 +569,7 @@
       sessionClosed: false,
       pro,
       proPlan,
+      proMonths: source.proMonths || null,
     };
     ["selectedFoods", "ration", "rationSetAt", "favoritesByPet", "feedDiary", "weightDiary", "stock"].forEach((key) => {
       Object.keys(state[key] || {}).forEach((id) => { if (!petIds.has(id)) delete state[key][id]; });
@@ -661,10 +671,10 @@
       let serverPro = null;
       try {
         await client.rpc('claim_pending_subscriptions');
-        const subs = await client.from('subscriptions').select('ends_at, plan_code, status').eq('status', 'active').order('ends_at', { ascending: false }).limit(1);
+        const subs = await client.from('subscriptions').select('ends_at, plan_code, months, status').eq('status', 'active').order('ends_at', { ascending: false }).limit(1);
         const row = subs.data && subs.data[0];
-        if (row && Date.parse(row.ends_at) > Date.now()) serverPro = { pro: true, proUntil: row.ends_at, proPlan: row.plan_code || '' };
-        else if (!subs.error) serverPro = { pro: false, proUntil: null, proPlan: null };
+        if (row && Date.parse(row.ends_at) > Date.now()) serverPro = { pro: true, proUntil: row.ends_at, proPlan: row.plan_code || '', proMonths: Number(row.months) || null };
+        else if (!subs.error) serverPro = { pro: false, proUntil: null, proPlan: null, proMonths: null };
       } catch (e) {}
       const rev = localRev;
       const stored = await client.from('app_states').select('state, updated_at').eq('user_id', data.user.id).limit(1);
@@ -686,10 +696,11 @@
       }
       if (pendingMode) pendingMode = '';
       if (serverPro) {
-        const same = Boolean(merged.state.pro) === serverPro.pro && merged.state.proUntil === serverPro.proUntil && (merged.state.proPlan || '') === (serverPro.proPlan || '');
+        const same = Boolean(merged.state.pro) === serverPro.pro && merged.state.proUntil === serverPro.proUntil && (merged.state.proPlan || '') === (serverPro.proPlan || '') && Number(merged.state.proMonths || 0) === Number(serverPro.proMonths || 0);
         merged.state.pro = serverPro.pro;
         merged.state.proUntil = serverPro.proUntil;
         merged.state.proPlan = serverPro.proPlan;
+        merged.state.proMonths = serverPro.proMonths;
         if (!same) merged.changed = true;
       }
       if (merged.needsApply && typeof window.nutripateReplaceState === 'function') window.nutripateReplaceState(merged.state, { isolated: merged.isolated });
