@@ -356,10 +356,11 @@
     const sessionEmail = String(email || '').trim().toLowerCase();
     const otherPerson = Boolean(localEmail && sessionEmail && localEmail !== sessionEmail);
     const closed = Boolean(local.sessionClosed && stampOf(remote) > 0);
-    // A login must never adopt anonymous or previous-account pets when the
-    // signed-in account has no cloud row yet. Only fresh signup may claim a draft.
-    const isolated = otherPerson || closed || Boolean(sessionEmail && !localEmail && !allowDraftClaim);
-    const remoteWins = isolated || (stampOf(remote) > 0 && stampOf(remote) >= stampOf(local));
+    const remoteIsCurrent = stampOf(remote) > 0 && stampOf(remote) >= stampOf(local);
+    // A current cloud snapshot is authoritative. Never carry anonymous or
+    // previous-account pets into a login; only fresh signup may claim a draft.
+    const isolated = otherPerson || closed || remoteIsCurrent || Boolean(sessionEmail && !localEmail && !allowDraftClaim);
+    const remoteWins = isolated || remoteIsCurrent;
     const removedPets = new Set((isolated ? (remote.removedPetIds || []) : [...(local.removedPetIds || []), ...(remote.removedPetIds || [])]).map(String));
     const tombs = Object.assign({}, remote.petTombstones || {}, isolated ? {} : (local.petTombstones || {}));
     Object.keys(tombs).forEach((id) => removedPets.add(String(id)));
