@@ -12,14 +12,17 @@
     .camera{position:relative;overflow:hidden;border-radius:16px;background:#092f32;min-height:220px;flex:1}
     video{width:100%;height:100%;min-height:220px;max-height:58vh;object-fit:cover;display:block}
     .frame{position:absolute;left:50%;top:50%;width:min(88%,360px);height:auto;aspect-ratio:2.7/1;transform:translate(-50%,-50%);border:2px solid #13b5b5;border-radius:12px;box-shadow:0 0 0 999px #0003;pointer-events:none}
+    .snapshot{display:none;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    .camera.is-frozen .snapshot{display:block}.camera.is-frozen .frame{display:none}.camera.is-frozen video{visibility:hidden}
+    .capture-frame{position:absolute;z-index:2;left:50%;bottom:12px;transform:translateX(-50%);width:min(88%,360px);box-shadow:0 4px 14px #0005}
     .manual{display:flex;gap:8px}.manual input{min-width:0;flex:1;border:1px solid #d5e4df;border-radius:12px;padding:12px;font-size:16px;color:#092f32}
     button{border:0;border-radius:12px;padding:12px 16px;background:#13b5b5;color:#fff;font-weight:700;font-size:15px}
     .hint.error{color:#9e3030}.hint.success{color:#087e7e}
   </style>
 </head>
 <body>
-  <div class="hint" id="hint" role="status" aria-live="polite">Подготовка сканера…</div>
-  <div class="camera"><video id="video" autoplay playsinline muted></video><div class="frame"></div></div>
+  <div class="hint" id="hint" role="status" aria-live="polite">Подготовка камеры…</div>
+  <div class="camera" id="cameraPanel"><video id="video" autoplay playsinline muted></video><img class="snapshot" id="snapshot" alt="Зафиксированный кадр"><div class="frame"></div><button class="capture-frame" id="captureFrame" type="button" disabled>Зафиксировать кадр</button></div>
   <div class="manual"><input id="manualCode" inputmode="numeric" autocomplete="off" placeholder="Или введите код с упаковки"><button id="sendCode" type="button">Найти</button></div>
   <script src="zxing.min.js"></script>
   <script>
@@ -27,7 +30,11 @@
     const hint = document.getElementById('hint');
     const video = document.getElementById('video');
     const input = document.getElementById('manualCode');
+    const cameraPanel = document.getElementById('cameraPanel');
+    const snapshot = document.getElementById('snapshot');
+    const captureButton = document.getElementById('captureFrame');
     let controls = null;
+    let reader = null;
     let busy = false;
     const isRetailGtin = (code) => {
       if (!/^\d+$/.test(code) || ![8, 12, 13, 14].includes(code.length)) return false;
@@ -42,7 +49,7 @@
       if (!isRetailGtin(code)) {
         hint.className = 'hint error';
         hint.textContent = 'Это не полный штрих-код товара. Поместите все цифры под полосами в рамку.';
-        return;
+        return false;
       }
       busy = true;
       controls?.stop();
@@ -55,10 +62,16 @@
       } else {
         window.parent.postMessage({ type: 'nutripate-barcode', code }, location.origin);
       }
+      return true;
     };
-    document.getElementById('sendCode').addEventListener('click', () => deliver(input.value));
-    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') deliver(input.value); });
-    (async () => {
+    const stopCamera = () => {
+      controls?.stop();
+      controls = null;
+      video.pause();
+      video.srcObject?.getTracks?.().forEach((track) => track.stop());
+      video.srcObject = null;
+    };
+    const startScanner = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
         hint.className = 'hint error';
         hint.textContent = 'Камера недоступна в этой среде. Введите штрих-код вручную.';
@@ -75,7 +88,7 @@
           ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
           ZXing.BarcodeFormat.UPC_A
         ]);
-        const reader = new ZXing.BrowserMultiFormatReader(hints, 140);
+        reader = new ZXing.BrowserMultiFormatReader(hints, 140);
         controls = await reader.decodeFromConstraints({
           audio: false,
           video: {
@@ -87,13 +100,66 @@
         }, video, (result) => {
           if (result) deliver(result.getText());
         });
-        hint.textContent = 'Разрешите доступ к камере и наведите её на штрих-код упаковки.';
+        captureButton.disabled = false;
+        hint.className = 'hint';
+        hint.textContent = 'Наведите штрих-код на рамку и нажмите «Зафиксировать кадр». Руку после снимка можно убрать.';
       } catch (error) {
         console.warn('Barcode camera unavailable', error);
+        captureButton.disabled = true;
         hint.className = 'hint error';
         hint.textContent = 'Не удалось открыть камеру. Разрешите доступ или введите код вручную.';
       }
-    })();
+    };
+    captureButton.addEventListener('click', async () => {
+      if (busy) return;
+      if (cameraPanel.classList.contains('is-frozen')) {
+        snapshot.removeAttribute('src');
+        cameraPanel.classList.remove('is-frozen');
+        captureButton.disabled = true;
+        captureButton.textContent = 'Зафиксировать кадр';
+        hint.className = 'hint';
+        hint.textContent = 'Снова наведите штрих-код на рамку.';
+        await startScanner();
+        return;
+      }
+      if (!video.videoWidth || !video.videoHeight || !reader) {
+        hint.className = 'hint error';
+        hint.textContent = 'Камера ещё запускается. Подождите секунду и попробуйте снова.';
+        return;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) {
+        hint.className = 'hint error';
+        hint.textContent = 'Не удалось зафиксировать кадр. Попробуйте ещё раз.';
+        return;
+      }
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const stillFrame = canvas.toDataURL('image/jpeg', 0.92);
+      snapshot.src = stillFrame;
+      cameraPanel.classList.add('is-frozen');
+      captureButton.disabled = true;
+      captureButton.textContent = 'Сканирую кадр…';
+      hint.className = 'hint';
+      hint.textContent = 'Кадр зафиксирован — можно убрать телефон от упаковки.';
+      stopCamera();
+      try {
+        const result = await reader.decodeFromImageUrl(stillFrame);
+        if (deliver(result.getText())) return;
+        captureButton.disabled = false;
+        captureButton.textContent = 'Переснять';
+      } catch (error) {
+        hint.className = 'hint error';
+        hint.textContent = 'Код не прочитан с этого кадра. Нажмите «Переснять» и наведите рамку точнее.';
+        captureButton.disabled = false;
+        captureButton.textContent = 'Переснять';
+      }
+    });
+    document.getElementById('sendCode').addEventListener('click', () => deliver(input.value));
+    input.addEventListener('keydown', (event) => { if (event.key === 'Enter') deliver(input.value); });
+    startScanner();
   })();
   </script>
 </body>

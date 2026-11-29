@@ -75,7 +75,7 @@
     if (button) window.nutripateChooseBarcodeFood(button.dataset.barcodeFood);
   });
   window.nutripateOpenBarcodeScanner = () => {
-    openModal(`<h2>Сканер штрих-кода</h2><p class="muted">Поместите все цифры товарного штрих-кода внутрь рамки. Можно также ввести цифры вручную.</p><iframe title="Сканер штрих-кода" src="/barcode-scanner.html?target=web&v=barcode-frame-4" allow="camera; autoplay" style="display:block;width:100%;height:min(62vh,560px);min-height:350px;border:0;border-radius:16px;background:#fff"></iframe><button class="soft-button full" type="button" onclick="modal.close()">Закрыть</button>`);
+    openModal(`<h2>Сканер штрих-кода</h2><p class="muted">Наведите штрих-код на рамку и зафиксируйте кадр — после снимка руку можно убрать.</p><iframe title="Сканер штрих-кода" src="/barcode-scanner.html?target=web&v=barcode-frame-5" allow="camera; autoplay" style="display:block;width:100%;height:min(62vh,560px);min-height:350px;border:0;border-radius:16px;background:#fff"></iframe><button class="soft-button full" type="button" onclick="modal.close()">Закрыть</button>`);
   };
   const oldViewFoods = viewFoods;
   viewFoods = function () {
