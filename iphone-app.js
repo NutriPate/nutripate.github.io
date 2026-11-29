@@ -677,6 +677,36 @@ render();
   let cloudHydrated = false;
   let activeCloudUid = tokenUserId(state.account?.token);
   let authGeneration = 0;
+  const clearAccountScopedData = function () {
+    state.pets = [];
+    state.activePetId = null;
+    state.owner = { name: '', email: '', privacyConsent: false };
+    state.selectedFoods = {};
+    state.foodSetAt = {};
+    state.foodClearedAt = {};
+    state.foodChoiceSource = {};
+    state.foodChoiceConfirmed = {};
+    state.ration = {};
+    state.rationSetAt = {};
+    state.favorites = [];
+    state.favoritesByPet = {};
+    state.feedEntries = [];
+    state.weights = [];
+    state.feedDiary = {};
+    state.weightDiary = {};
+    state.reminders = {};
+    state.stock = {};
+    state.petTombstones = {};
+    state.removedPetIds = [];
+    state.removedFeedIds = [];
+    state.onboardingDone = false;
+    state.sessionClosed = false;
+    state.pro = false;
+    state.proUntil = null;
+    state.proPlan = null;
+    state.savedAt = '';
+    state.updatedAt = '';
+  };
   window.nutripateAdoptSupabaseSession = function (session) {
     const token = String(session?.access_token || '');
     const uid = tokenUserId(token);
@@ -693,33 +723,7 @@ render();
       cloudHydrated = false;
       activeCloudUid = uid;
     }
-    if (accountChanged) {
-      state.pets = [];
-      state.activePetId = null;
-      state.owner = { name: '', email: '', privacyConsent: false };
-      state.selectedFoods = {};
-      state.foodSetAt = {};
-      state.foodClearedAt = {};
-      state.foodChoiceSource = {};
-      state.foodChoiceConfirmed = {};
-      state.ration = {};
-      state.rationSetAt = {};
-      state.favorites = [];
-      state.favoritesByPet = {};
-      state.feedEntries = [];
-      state.weights = [];
-      state.feedDiary = {};
-      state.weightDiary = {};
-      state.reminders = {};
-      state.stock = {};
-      state.petTombstones = {};
-      state.removedPetIds = [];
-      state.removedFeedIds = [];
-      state.onboardingDone = false;
-      state.sessionClosed = false;
-      state.savedAt = '';
-      state.updatedAt = '';
-    }
+    if (accountChanged) clearAccountScopedData();
     state.account = {
       token,
       email: session.user?.email || '',
@@ -734,6 +738,7 @@ render();
     cloudSyncBusy = false;
     cloudHydrated = false;
     activeCloudUid = '';
+    clearAccountScopedData();
     state.account = { token: '', email: '', name: '' };
   };
   const cloudMoment = value => {
