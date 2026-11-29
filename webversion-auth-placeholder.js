@@ -360,7 +360,7 @@
     // signed-in account has no cloud row yet. Only fresh signup may claim a draft.
     const isolated = otherPerson || closed || Boolean(sessionEmail && !localEmail && !allowDraftClaim);
     const remoteWins = isolated || (stampOf(remote) > 0 && stampOf(remote) >= stampOf(local));
-    const removedPets = new Set([...(local.removedPetIds || []), ...(remote.removedPetIds || [])].map(String));
+    const removedPets = new Set((isolated ? (remote.removedPetIds || []) : [...(local.removedPetIds || []), ...(remote.removedPetIds || [])]).map(String));
     const tombs = Object.assign({}, remote.petTombstones || {}, isolated ? {} : (local.petTombstones || {}));
     Object.keys(tombs).forEach((id) => removedPets.add(String(id)));
     const petSource = isolated ? [[remote, remote.savedAt || remote.updatedAt || '']] : [[local, local.savedAt || local.updatedAt || ''], [remote, remote.savedAt || remote.updatedAt || '']];
@@ -398,14 +398,14 @@
     const owner = Object.assign({ name: '', email: '', privacyConsent: false }, remote.owner || {}, isolated ? {} : (local.owner || {}));
     if (!(local.owner && local.owner.name) && remote.owner && remote.owner.name) owner.name = remote.owner.name;
     if (email) owner.email = email;
-    const pro = Boolean(proOnAccount || remote.pro || local.pro);
-    const proPlan = pro ? (local.pro ? (local.proPlan || 'account') : (remote.proPlan || 'account')) : null;
+    const pro = Boolean(proOnAccount || remote.pro || (!isolated && local.pro));
+    const proPlan = pro ? ((!isolated && local.pro) ? (local.proPlan || 'account') : (remote.proPlan || 'account')) : null;
     const source = remoteWins ? remote : local;
     const localActiveAt = String(local.activePetAt || '');
     const remoteActiveAt = String(remote.activePetAt || '');
-    const activeSide = (localActiveAt || remoteActiveAt)
+    const activeSide = isolated ? remote : ((localActiveAt || remoteActiveAt)
       ? (localActiveAt > remoteActiveAt ? local : remote)
-      : (pets.some((pet) => pet.id === remote.activePetId) ? remote : (pets.some((pet) => pet.id === local.activePetId) ? local : source));
+      : (pets.some((pet) => pet.id === remote.activePetId) ? remote : (pets.some((pet) => pet.id === local.activePetId) ? local : source)));
     const activePetId = pets.some((pet) => pet.id === activeSide.activePetId)
       ? activeSide.activePetId
       : (pets.some((pet) => pet.id === source.activePetId) ? source.activePetId : ((pets[0] && pets[0].id) || null));
@@ -468,7 +468,7 @@
       const remoteFood = realFood((remote.selectedFoods || {})[petId]);
       const localSet = ((local.foodSetAt || {})[petId]) || (localFood ? localSaved : '');
       const remoteSet = ((remote.foodSetAt || {})[petId]) || (remoteFood ? remoteSaved : '');
-      const clearAt = laterStamp((local.foodClearedAt || {})[petId], (remote.foodClearedAt || {})[petId]);
+      const clearAt = isolated ? String((remote.foodClearedAt || {})[petId] || '') : laterStamp((local.foodClearedAt || {})[petId], (remote.foodClearedAt || {})[petId]);
       let chosen = null;
       let chosenAt = '';
       if (isolated) {
@@ -531,7 +531,7 @@
     const state = {
       pets,
       activePetId,
-      activePetAt: laterStamp(localActiveAt, remoteActiveAt),
+      activePetAt: isolated ? remoteActiveAt : laterStamp(localActiveAt, remoteActiveAt),
       onboardingDone: pets.length > 0,
       owner,
       selectedFoods,
@@ -565,7 +565,7 @@
     });
     const before = JSON.stringify(slim(remote));
     const after = JSON.stringify(slim(state));
-    return { state, changed: before !== after };
+    return { state, changed: before !== after, needsApply: JSON.stringify(slim(local)) !== after, isolated };
   }
 
   async function pushAccount() {
@@ -635,6 +635,10 @@
   }
 
   window.nutripateAfterSave = schedulePush;
+  window.nutripateSyncNow = async function () {
+    clearTimeout(pushTimer);
+    await pushAccount();
+  };
 
   async function pullAccount() {
     if (syncing) return;
@@ -687,7 +691,7 @@
         merged.state.proPlan = serverPro.proPlan;
         if (!same) merged.changed = true;
       }
-      if (merged.changed && typeof window.nutripateReplaceState === 'function') window.nutripateReplaceState(merged.state);
+      if (merged.needsApply && typeof window.nutripateReplaceState === 'function') window.nutripateReplaceState(merged.state, { isolated: merged.isolated });
       syncing = false;
       if (merged.changed) await pushAccount();
     } finally {
@@ -804,9 +808,20 @@
         weights: [],
         diaryDay: null,
         sessionClosed: true,
-      });
+      }, { isolated: true });
     } else if (typeof render === 'function') render();
     if (typeof toast === 'function') toast('Вы вышли. Данные остались в аккаунте.');
+  }
+
+  if (typeof actions === 'function' && !actions.nutripateSupabaseAuth) {
+    const previousActions = actions;
+    const accountActions = function (name) {
+      if (name === 'login') { showAuth(accountEmail ? 'account' : 'login'); return; }
+      if (name === 'logout') { logout().catch((error) => note(explain(error), true)); return; }
+      return previousActions(name);
+    };
+    accountActions.nutripateSupabaseAuth = true;
+    actions = accountActions;
   }
 
   document.addEventListener('click', function (event) {
@@ -858,12 +873,23 @@
   if (typeof window.deletePetWeb === "function" && !window.deletePetWeb.nutripateSync) {
     const previousDelete = window.deletePetWeb;
     const deleteAndSync = function (id) {
+      const before = typeof window.nutripateReadState === 'function' ? window.nutripateReadState() : null;
       previousDelete(id);
+      const after = typeof window.nutripateReadState === 'function' ? window.nutripateReadState() : null;
+      const wasDeleted = Boolean(before && after && (before.pets || []).some((pet) => String(pet.id) === String(id)) && !(after.pets || []).some((pet) => String(pet.id) === String(id)));
+      if (!wasDeleted) return false;
       if (typeof state !== "undefined" && (!state.pets || !state.pets.length)) {
         state.onboardingDone = false;
         if (typeof save === "function") save();
         if (typeof render === "function") render();
       }
+      if (typeof window.nutripateSyncNow === 'function') {
+        window.nutripateSyncNow().catch((error) => {
+          console.warn('Pet deletion was not synced', error);
+          if (typeof window.toast === 'function') window.toast('Питомец удалён на этом устройстве, но синхронизация не прошла. Проверьте интернет.');
+        });
+      }
+      return true;
     };
     deleteAndSync.nutripateSync = true;
     window.deletePetWeb = deleteAndSync;
