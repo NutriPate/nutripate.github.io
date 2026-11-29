@@ -202,3 +202,11 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 #modal:has(.store-map-modal){width:min(calc(100vw - 24px),720px);max-width:none;height:min(calc(100dvh - 24px),860px);max-height:none;padding:20px}
 @media(max-width:600px){#modal:has(.store-map-modal){width:calc(100vw - 24px);height:calc(100dvh - 28px);margin:14px 12px;border-radius:22px;padding:16px}.store-map-modal{height:100%}.store-map-frame{min-height:0;border-radius:14px}.store-map-modal-head h2{font-size:21px}}
 #modalContent:has(.store-map-modal){height:100%}
+.hero-card>.primary[data-action="feed"]{margin-top:12px}
+.ration-swipe.ration-has-prev .ration-slide>div:first-child{padding-left:42px}
+.modal .form label:has(input[type="checkbox"]){display:flex;align-items:center;gap:10px;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:#f4fbfa;color:var(--ink);line-height:1.35}
+.modal .form label input[type="checkbox"]{appearance:none;-webkit-appearance:none;position:relative;flex:0 0 42px;width:42px!important;min-width:42px;height:24px!important;min-height:24px;padding:0!important;margin:0;border:0;border-radius:999px;background:#c8d8d5;cursor:pointer;transition:background .18s ease}
+.modal .form label input[type="checkbox"]::before{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #092f3226;transition:transform .18s ease}
+.modal .form label input[type="checkbox"]:checked{background:#13b5b5}
+.modal .form label input[type="checkbox"]:checked::before{transform:translateX(18px)}
+.modal .form label input[type="checkbox"]:focus-visible{outline:3px solid #13b5b566;outline-offset:2px}

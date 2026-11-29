@@ -208,6 +208,7 @@ const todayHeaderDate=()=>{const s=new Intl.DateTimeFormat('ru-RU',{weekday:'lon
     track.style.transform='translate3d('+( -i*w+shift)+'px,0,0)';
     (root.parentElement?root.parentElement.querySelectorAll('[data-ration-dot]'):[]).forEach((dot,n)=>dot.classList.toggle('on',n===i));
     const arrow=root.querySelector('[data-ration-next]');
+    root.classList.toggle('ration-has-prev',i>=count-1);
     if(arrow){arrow.classList.toggle('back',i>=count-1);arrow.setAttribute('aria-label',i>=count-1?'К основному корму':'Ко второму корму')}
     root.dataset.index=String(i);
   }
