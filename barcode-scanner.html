@@ -75,9 +75,16 @@
           ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8,
           ZXing.BarcodeFormat.UPC_A
         ]);
-        hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-        const reader = new ZXing.BrowserMultiFormatReader(hints, 220);
-        controls = await reader.decodeFromVideoDevice(undefined, video, (result) => {
+        const reader = new ZXing.BrowserMultiFormatReader(hints, 140);
+        controls = await reader.decodeFromConstraints({
+          audio: false,
+          video: {
+            facingMode: { ideal: 'environment' },
+            width: { ideal: 960 },
+            height: { ideal: 540 },
+            frameRate: { ideal: 24, max: 30 }
+          }
+        }, video, (result) => {
           if (result) deliver(result.getText());
         });
         hint.textContent = 'Разрешите доступ к камере и наведите её на штрих-код упаковки.';
