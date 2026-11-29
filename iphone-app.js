@@ -677,12 +677,71 @@ render();
   let cloudHydrated = false;
   let activeCloudUid = tokenUserId(state.account?.token);
   let authGeneration = 0;
+  window.nutripateAdoptSupabaseSession = function (session) {
+    const token = String(session?.access_token || '');
+    const uid = tokenUserId(token);
+    if (!token || !uid) return false;
+    const previousUid = tokenUserId(state.account?.token);
+    const previousEmail = String(state.owner?.email || state.account?.email || '').trim().toLowerCase();
+    const nextEmail = String(session.user?.email || '').trim().toLowerCase();
+    const accountChanged = Boolean((previousUid && previousUid !== uid) || (previousEmail && nextEmail && previousEmail !== nextEmail));
+    if (uid !== activeCloudUid || token !== state.account?.token) {
+      authGeneration += 1;
+      clearInterval(cloudSyncTimer);
+      clearTimeout(pushTimer);
+      cloudSyncBusy = false;
+      cloudHydrated = false;
+      activeCloudUid = uid;
+    }
+    if (accountChanged) {
+      state.pets = [];
+      state.activePetId = null;
+      state.owner = { name: '', email: '', privacyConsent: false };
+      state.selectedFoods = {};
+      state.foodSetAt = {};
+      state.foodClearedAt = {};
+      state.foodChoiceSource = {};
+      state.foodChoiceConfirmed = {};
+      state.ration = {};
+      state.rationSetAt = {};
+      state.favorites = [];
+      state.favoritesByPet = {};
+      state.feedEntries = [];
+      state.weights = [];
+      state.feedDiary = {};
+      state.weightDiary = {};
+      state.reminders = {};
+      state.stock = {};
+      state.petTombstones = {};
+      state.removedPetIds = [];
+      state.removedFeedIds = [];
+      state.onboardingDone = false;
+      state.sessionClosed = false;
+      state.savedAt = '';
+      state.updatedAt = '';
+    }
+    state.account = {
+      token,
+      email: session.user?.email || '',
+      name: session.user?.user_metadata?.display_name || '',
+    };
+    return true;
+  };
+  window.nutripateClearSupabaseSession = function () {
+    authGeneration += 1;
+    clearInterval(cloudSyncTimer);
+    clearTimeout(pushTimer);
+    cloudSyncBusy = false;
+    cloudHydrated = false;
+    activeCloudUid = '';
+    state.account = { token: '', email: '', name: '' };
+  };
   const cloudMoment = value => {
     const time = Date.parse(String(value || ""));
     return Number.isFinite(time) ? time : 0;
   };
   async function pullCloudState() {
-    if (SYNC_FROZEN || !state.account?.token || state._applyingCloud || cloudSyncBusy) return;
+    if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account?.token || state._applyingCloud || cloudSyncBusy) return;
     const token = state.account.token;
     const uid = tokenUserId(token);
     const generation = authGeneration;
@@ -714,7 +773,7 @@ render();
     }
   }
   async function pullPetRows() {
-    if (SYNC_FROZEN || !state.account?.token || typeof window.nutripateApplyRemote !== 'function') return;
+    if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account?.token || typeof window.nutripateApplyRemote !== 'function') return;
     const token = state.account.token;
     const uid = tokenUserId(token);
     if (!uid || uid !== activeCloudUid) return;
@@ -725,7 +784,7 @@ render();
   }
   function startCloudSync() {
     clearInterval(cloudSyncTimer);
-    if (SYNC_FROZEN || !state.account?.token) return;
+    if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account?.token) return;
     if (typeof window.nutripateListen === 'function') window.nutripateListen();
     pullCloudState();
     if (window.NUTRIPATE_REALTIME) return;
@@ -734,7 +793,7 @@ render();
   window.nutripateStartCloudSync = startCloudSync;
   window.nutripateAccountToken = () => (state.account && state.account.token) || '';
   window.nutripateAfterSave = function () {
-    if (SYNC_FROZEN || !state.account.token || state._applyingCloud) return;
+    if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account.token || state._applyingCloud) return;
     const token = state.account.token;
     const uid = tokenUserId(token);
     const generation = authGeneration;
@@ -1145,6 +1204,7 @@ render();
     render();
   };
   window.nutripatePushPets = function () {
+    if (window.NUTRIPATE_EXTERNAL_AUTH) return;
     const access = window.nutripateAccountToken();
     const cfg = window.NUTRIPATE_SUPABASE;
     if (!access || !cfg || state._applyingCloud) return;

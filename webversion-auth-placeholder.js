@@ -336,14 +336,16 @@
     return String(left || '') >= String(right || '') ? String(left || '') : String(right || '');
   }
 
-  function mergeStates(local, remote, email, proOnAccount) {
+  function mergeStates(local, remote, email, proOnAccount, allowDraftClaim = false) {
     local = local || {};
     remote = remote || {};
     const localEmail = String(local.owner && local.owner.email || '').trim().toLowerCase();
     const sessionEmail = String(email || '').trim().toLowerCase();
     const otherPerson = Boolean(localEmail && sessionEmail && localEmail !== sessionEmail);
     const closed = Boolean(local.sessionClosed && stampOf(remote) > 0);
-    const isolated = otherPerson || closed;
+    // A login must never adopt anonymous or previous-account pets when the
+    // signed-in account has no cloud row yet. Only fresh signup may claim a draft.
+    const isolated = otherPerson || closed || Boolean(sessionEmail && !localEmail && !allowDraftClaim);
     const remoteWins = isolated || (stampOf(remote) > 0 && stampOf(remote) >= stampOf(local));
     const removedPets = new Set([...(local.removedPetIds || []), ...(remote.removedPetIds || [])].map(String));
     const tombs = Object.assign({}, remote.petTombstones || {}, isolated ? {} : (local.petTombstones || {}));
@@ -556,6 +558,7 @@
   window.nutripateAfterSave = schedulePush;
 
   async function pullAccount() {
+    if (syncing) return;
     syncing = true;
     try {
       const { data, error } = await client.auth.getUser();
@@ -564,6 +567,12 @@
         return;
       }
       accountEmail = data.user.email || '';
+      const sessionResult = await client.auth.getSession();
+      const session = sessionResult.data && sessionResult.data.session;
+      if (sessionResult.error || !session || session.user.id !== data.user.id) return;
+      if (typeof window.nutripateAdoptSupabaseSession === 'function') {
+        window.nutripateAdoptSupabaseSession(session);
+      }
       let serverPro = null;
       try {
         await client.rpc('claim_pending_subscriptions');
@@ -574,20 +583,23 @@
       } catch (e) {}
       const rev = localRev;
       const stored = await client.from('app_states').select('state, updated_at').limit(1);
+      if (stored.error) throw stored.error;
       const row = stored.data && stored.data[0];
       const remote = mirrorHistory((row && row.state) || (data.user.user_metadata && data.user.user_metadata.nutripate) || {});
       if (row && row.updated_at) remote.updatedAt = row.updated_at;
       lastRemoteAt = remote.updatedAt || remote.savedAt || new Date().toISOString();
       const proOnAccount = Boolean((remote && remote.pro) || (data.user.user_metadata && data.user.user_metadata.nutripate_pro));
       if (typeof window.nutripateReadState !== 'function' || typeof window.nutripateReplaceState !== 'function') return;
-      let merged = mergeStates(window.nutripateReadState(), remote || {}, accountEmail, proOnAccount);
-      if (localRev !== rev) merged = mergeStates(window.nutripateReadState(), remote || {}, accountEmail, proOnAccount);
+      const allowDraftClaim = pendingMode === 'signup' && !String((window.nutripateReadState()?.owner || {}).email || '').trim();
+      let merged = mergeStates(window.nutripateReadState(), remote || {}, accountEmail, proOnAccount, allowDraftClaim);
+      if (localRev !== rev) merged = mergeStates(window.nutripateReadState(), remote || {}, accountEmail, proOnAccount, allowDraftClaim);
       if (pendingMode === 'signup' && pendingName) {
         merged.state.owner = Object.assign({}, merged.state.owner, { name: pendingName, email: accountEmail, privacyConsent: true, privacyConsentAt: new Date().toISOString() });
         merged.changed = true;
         pendingMode = '';
         pendingName = '';
       }
+      if (pendingMode) pendingMode = '';
       if (serverPro) {
         const same = Boolean(merged.state.pro) === serverPro.pro && merged.state.proUntil === serverPro.proUntil && (merged.state.proPlan || '') === (serverPro.proPlan || '');
         merged.state.pro = serverPro.pro;
@@ -697,6 +709,7 @@
     await client.auth.signOut();
     accountEmail = '';
     lastPayload = '';
+    if (typeof window.nutripateClearSupabaseSession === 'function') window.nutripateClearSupabaseSession();
     if (typeof window.nutripateReplaceState === 'function') {
       window.nutripateReplaceState({
         pets: [],
@@ -775,7 +788,10 @@
 
   client.auth.onAuthStateChange((event) => {
     if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') pullAccount().catch(() => {});
-    if (event === 'SIGNED_OUT') accountEmail = '';
+    if (event === 'SIGNED_OUT') {
+      accountEmail = '';
+      if (typeof window.nutripateClearSupabaseSession === 'function') window.nutripateClearSupabaseSession();
+    }
   });
 
   if (typeof window.enablePro === 'function' && !window.enablePro.nutripateAccount) {

@@ -1,5 +1,9 @@
 /* One channel per table. Events for 300ms land as one state update. */
 (function () {
+  // The web build has a single Supabase auth/sync owner in
+  // webversion-auth-placeholder.js. Avoid a second client reading or writing
+  // pets with a stale token from the legacy state store.
+  if (window.NUTRIPATE_EXTERNAL_AUTH) return;
   const cfg = window.NUTRIPATE_SUPABASE;
   if (!cfg || !cfg.url || !cfg.key || !window.supabase || !window.supabase.createClient) return;
   window.NUTRIPATE_REALTIME = true;
