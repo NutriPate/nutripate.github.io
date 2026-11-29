@@ -61,21 +61,14 @@
     if (client.realtime && client.realtime.setAuth) client.realtime.setAuth(access);
     if (channel) client.removeChannel(channel);
     channel = client.channel('nutripate-' + uid)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'pets', filter: 'user_id=eq.' + uid }, (payload) => enqueue('pets', payload, uid))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_states', filter: 'user_id=eq.' + uid }, () => {
+        if (userId(token()) !== uid) return;
+        if (typeof window.nutripateRefreshCloudState === 'function') window.nutripateRefreshCloudState();
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: 'auth_user_id=eq.' + uid }, (payload) => enqueue('subscriptions', payload, uid))
       .subscribe();
   }
 
-  let pushTimer = 0;
-  const previous = window.nutripateAfterSave;
-  window.nutripateAfterSave = function () {
-    if (typeof previous === 'function') previous();
-    if (window.nutripateApplyingCloud) return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(() => {
-      if (typeof window.nutripatePushPets === 'function') window.nutripatePushPets();
-    }, 300);
-  };
   window.nutripateListen = function () { listen().catch(() => {}); };
 
   window.addEventListener('pagehide', () => { if (channel) client.removeChannel(channel); });

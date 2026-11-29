@@ -770,29 +770,18 @@ render();
         render();
       }
       cloudHydrated = true;
-      await pullPetRows();
     } catch (error) {
       // Offline is allowed; the local copy remains available until the next poll.
     } finally {
       cloudSyncBusy = false;
     }
   }
-  async function pullPetRows() {
-    if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account?.token || typeof window.nutripateApplyRemote !== 'function') return;
-    const token = state.account.token;
-    const uid = tokenUserId(token);
-    if (!uid || uid !== activeCloudUid) return;
-    const rows = await supabaseFetch('/rest/v1/pets?select=*&user_id=eq.' + encodeURIComponent(uid) + '&order=updated_at.desc');
-    if (token !== state.account?.token || uid !== activeCloudUid) return;
-    if (!Array.isArray(rows)) return;
-    window.nutripateApplyRemote(rows.map((row) => ({ table: 'pets', new: row })));
-  }
+  window.nutripateRefreshCloudState = pullCloudState;
   function startCloudSync() {
     clearInterval(cloudSyncTimer);
     if (window.NUTRIPATE_EXTERNAL_AUTH || SYNC_FROZEN || !state.account?.token) return;
     if (typeof window.nutripateListen === 'function') window.nutripateListen();
     pullCloudState();
-    if (window.NUTRIPATE_REALTIME) return;
     cloudSyncTimer = setInterval(pullCloudState, 30000);
   }
   window.nutripateStartCloudSync = startCloudSync;
@@ -1207,38 +1196,6 @@ render();
     state._applyingCloud = false;
     window.nutripateApplyingCloud = false;
     render();
-  };
-  window.nutripatePushPets = function () {
-    if (window.NUTRIPATE_EXTERNAL_AUTH) return;
-    const access = window.nutripateAccountToken();
-    const cfg = window.NUTRIPATE_SUPABASE;
-    if (!access || !cfg || state._applyingCloud) return;
-    let uid = '';
-    try {
-      const part = access.split('.')[1] || '';
-      uid = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((part.length + 3) % 4))).sub || '';
-    } catch (error) { return; }
-    const rows = (state.pets || []).filter((pet) => pet && pet.id).map((pet) => {
-      const payload = Object.assign({}, pet);
-      if (String(payload.photo || '').startsWith('data:')) delete payload.photo;
-      return {
-        user_id: uid, client_id: String(pet.id), name: pet.name || 'Питомец', species: pet.species || null,
-        breed: pet.breed || pet.breedLabel || null, breed_id: pet.breedId || null,
-        weight_kg: pet.weightKg != null ? pet.weightKg : pet.weight, age_months: pet.ageMonths != null ? pet.ageMonths : null,
-        activity_level: pet.activity || null, sterilized: Boolean(pet.sterilized), diagnoses: pet.diagnoses || [],
-        allergens: pet.allergens || [], target_weight_kg: pet.targetWeightKg != null ? pet.targetWeightKg : null,
-        kcal_adjust: Number(pet.kcalAdjust) || 0, payload, updated_at: pet.updatedAt || new Date().toISOString(), deleted_at: null,
-      };
-    });
-    Object.keys(state.petTombstones || {}).forEach((id) => rows.push({
-      user_id: uid, client_id: id, name: 'Удалён', payload: {}, updated_at: state.petTombstones[id], deleted_at: state.petTombstones[id],
-    }));
-    if (!rows.length) return;
-    fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/pets?on_conflict=user_id,client_id', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + access, Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: JSON.stringify(rows),
-    }).catch(() => {});
   };
   startCloudSync();
 })();

@@ -24,6 +24,8 @@
   let pendingMode = '';
   let pendingName = '';
   let authMode = 'login';
+  let realtimeUid = '';
+  let stateChannel = null;
   const AUTH_FROZEN = false;
 
   const style = document.createElement('style');
@@ -85,6 +87,17 @@
     }
     return `<section class="web-auth-screen"><button class="web-auth-back" type="button" data-web-auth="back">‹ Назад</button><h1>Вход</h1><p>Почта и одноразовый код из письма.</p><div class="web-auth-form"><label>Почта<input id="webAuthEmail" type="email" autocomplete="email" placeholder="you@example.com"></label><label>Одноразовый код<input id="webAuthCode" class="web-auth-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label><button class="soft-button full" type="button" data-web-auth="login">Получить код</button><div class="web-auth-actions"><button class="primary full" type="button" data-web-auth="enter">Войти</button><button class="soft-button full" type="button" data-web-auth="open-signup">Создать аккаунт</button></div></div><p class="web-auth-note" id="webAuthNote">Код приходит письмом от NutriPate.</p></section>`;
   };
+
+  function listenAccountState(uid) {
+    if (!uid || realtimeUid === uid) return;
+    realtimeUid = uid;
+    if (stateChannel) client.removeChannel(stateChannel);
+    stateChannel = client.channel('nutripate-state-' + uid)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'app_states', filter: 'user_id=eq.' + uid }, () => {
+        setTimeout(() => pullAccount().catch(() => {}), 0);
+      })
+      .subscribe();
+  }
 
   function showAuth(mode) {
     if (AUTH_FROZEN && !accountEmail) {
@@ -573,6 +586,7 @@
       if (typeof window.nutripateAdoptSupabaseSession === 'function') {
         window.nutripateAdoptSupabaseSession(session);
       }
+      listenAccountState(data.user.id);
       let serverPro = null;
       try {
         await client.rpc('claim_pending_subscriptions');
@@ -709,6 +723,8 @@
     await client.auth.signOut();
     accountEmail = '';
     lastPayload = '';
+    realtimeUid = '';
+    if (stateChannel) { client.removeChannel(stateChannel); stateChannel = null; }
     if (typeof window.nutripateClearSupabaseSession === 'function') window.nutripateClearSupabaseSession();
     if (typeof window.nutripateReplaceState === 'function') {
       window.nutripateReplaceState({
@@ -791,6 +807,8 @@
     if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(() => pullAccount().catch(() => {}), 0);
     if (event === 'SIGNED_OUT') {
       accountEmail = '';
+      realtimeUid = '';
+      if (stateChannel) { client.removeChannel(stateChannel); stateChannel = null; }
       if (typeof window.nutripateClearSupabaseSession === 'function') window.nutripateClearSupabaseSession();
     }
   });
