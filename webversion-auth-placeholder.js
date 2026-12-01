@@ -5,7 +5,32 @@
 
   if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
 
+  const AUTH_TIMEOUT_MS = 20000;
+  const timeoutMessage = 'Сервер входа не ответил за 20 секунд. Проверьте соединение и попробуйте ещё раз.';
+  async function boundedFetch(url, options = {}) {
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const signal = options.signal;
+    if (signal?.aborted) abort();
+    else signal?.addEventListener('abort', abort, { once: true });
+    const timer = setTimeout(abort, AUTH_TIMEOUT_MS);
+    try { return await fetch(url, { ...options, signal: controller.signal }); }
+    catch (error) {
+      if (controller.signal.aborted && !signal?.aborted) throw new Error(timeoutMessage);
+      throw error;
+    } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+  }
+  async function boundedAuth(operation) {
+    let timer;
+    try {
+      return await Promise.race([operation, new Promise((_, reject) => {
+        timer = setTimeout(() => reject(new Error(timeoutMessage)), AUTH_TIMEOUT_MS);
+      })]);
+    } finally { clearTimeout(timer); }
+  }
+
   const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    global: { fetch: boundedFetch },
     auth: {
       persistSession: true,
       autoRefreshToken: true,
@@ -194,6 +219,10 @@
   function explain(error) {
     const message = String(error && (error.message || error) || '');
     const lower = message.toLowerCase();
+    if (/[А-Яа-яЁё]/.test(message)) return message;
+    if (lower.includes('fetch') || lower.includes('network') || lower.includes('timeout') || lower.includes('abort') || lower.includes('lock')) return 'Не удалось связаться с сервером входа. Проверьте интернет и повторите запрос.';
+    if (error?.code === 'over_email_send_rate_limit') return 'Сервис временно ограничил отправку писем. Попробуйте позже.';
+    if (lower.includes('error sending') || lower.includes('smtp')) return 'Почтовый сервис не смог отправить код. Попробуйте позже.';
     const seconds = message.match(/(\d+)\s*second/i);
     if (lower.includes('rate') || lower.includes('once every') || lower.includes('security purposes')) return 'Вы сможете повторно запросить код через ' + (seconds ? seconds[1] : '60') + ' секунд.';
     if (lower.includes('otp') || lower.includes('token') || lower.includes('invalid') || lower.includes('expired')) return 'Введите правильный код для прохождения верификации.';
@@ -728,7 +757,9 @@
     return true;
   }
 
+  let sendingCode = false;
   async function sendCode(createUser) {
+    if (sendingCode) return;
     const email = (document.getElementById('webAuthEmail').value || '').trim().toLowerCase();
     const again = Math.ceil(60 - (Date.now() - (window.__codeSentAt || 0)) / 1000);
     if (window.__codeSentAt && again > 0) return note('Вы сможете повторно запросить код через ' + again + ' секунд.', true);
@@ -736,10 +767,28 @@
     if (createUser && !signupName()) return;
     if (createUser && !signupConsent()) return;
     note('Отправляем код…');
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: createUser },
-    });
+    sendingCode = true;
+    let error = null;
+    try {
+      // Email OTP does not require the SDK session/refresh lock. Send it
+      // directly so a stale session in another tab cannot block this request.
+      const response = await boundedFetch(SUPABASE_URL + '/auth/v1/otp', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email,
+          create_user: createUser,
+          ...(createUser ? { data: { display_name: signupName(), privacy_consent: true } } : {}),
+        }),
+      });
+      if (!response.ok) {
+        const detailText = await boundedAuth(response.text()).catch(() => '');
+        let detail = {};
+        try { detail = detailText ? JSON.parse(detailText) : {}; } catch (_) {}
+        error = { code: detail.error_code || detail.code, message: detail.msg || detail.message || detail.error_description || 'Ошибка сервера входа: ' + response.status };
+      }
+    } catch (failure) { error = failure; }
+    finally { sendingCode = false; }
     if (error) {
       const lower = String(error.message || error).toLowerCase();
       if (!createUser && (lower.includes('not found') || lower.includes('signup') || lower.includes('signups'))) {
@@ -764,10 +813,16 @@
     if (pendingEmail && email !== pendingEmail) return note('Код запрошен для ' + pendingEmail, true);
     if (!/^\d{6}$/.test(token)) return note('Введите правильный код для прохождения верификации.', true);
     note('Проверяем код…');
-    const { error } = await client.auth.verifyOtp({ email, token, type: 'email' });
+    const { error } = await boundedAuth(client.auth.verifyOtp({ email, token, type: 'email' }));
     if (error) return note(explain(error), true);
     window.__authNote = '';
     await pullAccount();
+    // Account-state hydration preserves the current screen by design. Once
+    // OTP verification succeeds, explicitly leave the auth screen and land
+    // on Today so the login form is not left mounted over the signed-in state.
+    if (typeof state !== 'undefined' && state) state.authScreen = null;
+    authMode = 'login';
+    if (typeof tab !== 'undefined') tab = 'today';
     if (typeof toast === 'function') toast(pendingMode === 'signup' ? 'Аккаунт создан' : 'Вы вошли');
     document.getElementById('webAuthEmail')?.blur();
     document.getElementById('webAuthCode')?.blur();
