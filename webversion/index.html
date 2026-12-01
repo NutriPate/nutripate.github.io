@@ -8,7 +8,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="icon" href="assets/nutripate-icon.jpg">
-  <script>window.NUTRIPATE_EXTERNAL_AUTH = true;</script>
+  <script>
+    window.NUTRIPATE_EXTERNAL_AUTH = true;
+    window.NUTRIPATE_NATIVE_SHELL = new URLSearchParams(location.search).get('native_shell') === '1';
+  </script>
     <link rel="stylesheet" href="iphone-app.css?v=barcode-spacing-20261129-1">
     <link rel="stylesheet" href="/pets-screen-fix.css?v=2">
   <title>NutriPate · приложение</title>
@@ -54,6 +57,7 @@
   <script src="/pro-access.js?v=plan-3" defer></script>
   <script src="/pet-switcher-fix.js?v=13" defer></script>
   <script src="/stock-calculation-fix.js?v=3" defer></script>
+  <script src="/native-shell-navigation.js?v=1" defer></script>
 </body>
 </html>
 
