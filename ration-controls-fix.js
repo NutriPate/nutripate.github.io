@@ -23,6 +23,7 @@
       const allergen = section.querySelector('input[name="allergen"]');
       if (!allergy || !allergen) continue;
       const grid = allergen.closest('.choice-grid');
+      grid?.classList.add('allergen-chip-grid');
       const hint = section.querySelector('.form-hint');
       const show = allergy.checked;
       if (grid) { grid.hidden = !show; grid.style.display = show ? 'grid' : ''; }
