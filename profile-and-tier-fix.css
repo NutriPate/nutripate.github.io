@@ -1,0 +1,25 @@
+/* Keep diagnosis choices even-width and remove the nested pill inside a card. */
+.modal .form .choice-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%}
+.modal .form .choice-grid>.choice-chip{display:block!important;width:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;line-height:1.35!important}
+.modal .form .choice-chip input[type="checkbox"],.modal .form .choice-chip input[type="radio"]{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;opacity:0!important}
+.modal .form .choice-chip span{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 8px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.modal .form .choice-chip input:checked+span{border-color:var(--teal)!important;background:var(--mint)!important;color:var(--ink)!important}
+.modal .form .choice-chip input:focus-visible+span{outline:2px solid var(--teal);outline-offset:2px}
+@media(max-width:360px){.modal .form .choice-grid{gap:6px!important}.modal .form .choice-chip span{font-size:12px;padding:9px 5px!important}}
+
+/* The installed app uses the full WebView viewport; the website preview keeps its centered phone canvas. */
+html.native-shell,html.native-shell body{width:100%;min-width:0;margin:0;padding:0;background:#fff;overflow-x:hidden}
+html.native-shell .app-shell{width:100%!important;max-width:none!important;min-height:100dvh;margin:0!important;border-radius:0!important;box-shadow:none!important}
+html.native-shell .app-header{border-radius:0!important}
+html.native-shell .bottom-nav{width:100%!important;max-width:none!important;left:0!important;transform:none!important;bottom:0!important;border-radius:0!important}
+@media(min-width:700px){html.native-shell .app-shell{margin:0!important;overflow:visible!important}html.native-shell body{padding-bottom:0!important}html.native-shell .bottom-nav{bottom:0!important;border-radius:0!important}}
+
+.plan-comparison{display:grid;gap:10px;margin:18px 0 14px}
+.plan-comparison>h2{margin:0 0 2px;font-size:20px;color:var(--ink)}
+.plan-tier{padding:14px 15px;border:1px solid var(--line);border-radius:16px;background:#fff}
+.plan-tier.pro{border-color:#b9ddd6;background:#f0fbf9}
+.plan-tier h3{margin:0 0 9px;font-size:16px;color:var(--ink)}
+.plan-tier ul{display:grid;gap:6px;margin:0;padding-left:19px;color:var(--ink);font-size:13px;line-height:1.4}
+.plan-tier li::marker{color:var(--teal)}
+.pro-table>div{grid-template-columns:minmax(0,1.3fr) minmax(72px,.8fr) minmax(60px,.6fr)!important;gap:7px!important}
+.pro-table>div>span:first-child{min-width:0;overflow-wrap:anywhere}
