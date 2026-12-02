@@ -49,8 +49,15 @@
     if (!pet) return null;
     const primaryId = current.selectedFoods?.[pet.id];
     const ration = current.ration?.[pet.id] || {};
-    const secondaryId = ration.secondaryId;
-    if (!primaryId || !secondaryId || foodId === primaryId || foodId === secondaryId) return null;
+    let hasSecondary = Boolean(ration.secondaryId);
+    // Use the rendered ration as a fallback too: older saved accounts can
+    // have the second item represented by the derived ration list.
+    try {
+      if (!hasSecondary && typeof window.rationItems === 'function') {
+        hasSecondary = window.rationItems().length > 1;
+      }
+    } catch (_) {}
+    if (!primaryId || primaryId === '__not_selected__' || !hasSecondary || foodId === primaryId) return null;
     return { pet, current, ration };
   }
 
@@ -64,6 +71,7 @@
       addButton.textContent = 'Заменить второй корм';
       addButton.dataset.rationAction = 'replace-secondary';
     } else if (addButton.dataset.rationAction === 'replace-secondary') {
+      addButton.textContent = 'Добавить вторым кормом';
       delete addButton.dataset.rationAction;
     }
   }
