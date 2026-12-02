@@ -124,6 +124,12 @@
       .on('postgres_changes', { event: '*', schema: 'public', table: 'app_states', filter: 'user_id=eq.' + uid }, () => {
         setTimeout(() => pullAccount().catch(() => {}), 0);
       })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: 'auth_user_id=eq.' + uid }, () => {
+        setTimeout(() => pullAccount().catch(() => {}), 0);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions', filter: 'user_id=eq.' + uid }, () => {
+        setTimeout(() => pullAccount().catch(() => {}), 0);
+      })
       .subscribe();
   }
 
@@ -195,9 +201,22 @@
   }
 
   function proStatus() {
+    const active = window.nutripateProIsActive?.(state) || false;
+    if (!active) return { title: 'PRO не активен', detail: 'На этом аккаунте нет подтверждённой действующей подписки.' };
     if (typeof window.nutripateProStatus === 'function') return window.nutripateProStatus();
-    return { title: state && state.pro ? 'PRO активен' : 'PRO не активен', detail: state && state.proUntil ? 'Срок действия указан в профиле подписки.' : 'На аккаунте нет действующей подписки.' };
+    return { title: 'PRO активен', detail: 'Подписка подтверждена для этого аккаунта.' };
   }
+
+  window.nutripateProIsActive = function (value = state) {
+    const token = String(value && value.account && value.account.token || '');
+    let userId = '';
+    try {
+      const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      userId = JSON.parse(atob(payload + '='.repeat((4 - payload.length % 4) % 4))).sub || '';
+    } catch (_) {}
+    const until = Date.parse(value && value.proUntil || '');
+    return Boolean(value && value.pro && userId && value.proVerifiedFor === userId && Number.isFinite(until) && until > Date.now());
+  };
 
   function accountPointer() {
     return "";
@@ -437,8 +456,10 @@
     const owner = Object.assign({ name: '', email: '', privacyConsent: false }, remote.owner || {}, isolated ? {} : (local.owner || {}));
     if (!(local.owner && local.owner.name) && remote.owner && remote.owner.name) owner.name = remote.owner.name;
     if (email) owner.email = email;
-    const pro = Boolean(proOnAccount || remote.pro || (!isolated && local.pro));
-    const proPlan = pro ? ((!isolated && local.pro) ? (local.proPlan || 'account') : (remote.proPlan || 'account')) : null;
+    // Cached state flags can leak across accounts; only the authenticated
+    // subscriptions lookup is allowed to grant PRO.
+    const pro = Boolean(proOnAccount);
+    const proPlan = pro ? (remote.proPlan || local.proPlan || 'account') : null;
     const source = remoteWins ? remote : local;
     const localActiveAt = String(local.activePetAt || '');
     const remoteActiveAt = String(remote.activePetAt || '');
@@ -598,7 +619,7 @@
       sessionClosed: false,
       pro,
       proPlan,
-      proMonths: source.proMonths || null,
+      proMonths: pro ? (source.proMonths || null) : null,
     };
     ["selectedFoods", "ration", "rationSetAt", "favoritesByPet", "feedDiary", "weightDiary", "stock"].forEach((key) => {
       Object.keys(state[key] || {}).forEach((id) => { if (!petIds.has(id)) delete state[key][id]; });
@@ -699,12 +720,30 @@
       listenAccountState(data.user.id);
       let serverPro = null;
       try {
-        await client.rpc('claim_pending_subscriptions');
-        const subs = await client.from('subscriptions').select('ends_at, plan_code, months, status').eq('status', 'active').order('ends_at', { ascending: false }).limit(1);
-        const row = subs.data && subs.data[0];
-        if (row && Date.parse(row.ends_at) > Date.now()) serverPro = { pro: true, proUntil: row.ends_at, proPlan: row.plan_code || '', proMonths: Number(row.months) || null };
-        else if (!subs.error) serverPro = { pro: false, proUntil: null, proPlan: null, proMonths: null };
-      } catch (e) {}
+        await client.rpc('claim_pending_subscriptions').catch(() => {});
+        const subs = await client.from('subscriptions')
+          .select('user_id, auth_user_id, ends_at, plan_code, months, status')
+          .or(`user_id.eq.${data.user.id},auth_user_id.eq.${data.user.id}`)
+          .eq('status', 'active')
+          .order('ends_at', { ascending: false })
+          .limit(20);
+        if (subs.error) throw subs.error;
+        const row = (subs.data || []).find(item =>
+          (item.user_id === data.user.id || item.auth_user_id === data.user.id) &&
+          Number.isFinite(Date.parse(item.ends_at || '')) && Date.parse(item.ends_at) > Date.now()
+        );
+        serverPro = row
+          ? { pro: true, proUntil: row.ends_at, proPlan: row.plan_code || '', proMonths: Number(row.months) || null, verified: true }
+          : { pro: false, proUntil: null, proPlan: null, proMonths: null, verified: true };
+      } catch (e) {
+        console.warn('NutriPate PRO status could not be verified', e);
+        const cached = typeof window.nutripateReadState === 'function' ? window.nutripateReadState() : state;
+        const until = Date.parse(cached && cached.proUntil || '');
+        const verifiedCache = cached && cached.proVerifiedFor === data.user.id && cached.pro && Number.isFinite(until) && until > Date.now();
+        serverPro = verifiedCache
+          ? { pro: true, proUntil: cached.proUntil, proPlan: cached.proPlan || '', proMonths: Number(cached.proMonths) || null, verified: false }
+          : { pro: false, proUntil: null, proPlan: null, proMonths: null, verified: false };
+      }
       const rev = localRev;
       const stored = await client.from('app_states').select('state, updated_at').eq('user_id', data.user.id).limit(1);
       if (stored.error) throw stored.error;
@@ -712,7 +751,7 @@
       const remote = mirrorHistory((row && row.state) || (data.user.user_metadata && data.user.user_metadata.nutripate) || {});
       if (row && row.updated_at) remote.updatedAt = row.updated_at;
       lastRemoteAt = remote.updatedAt || remote.savedAt || new Date().toISOString();
-      const proOnAccount = Boolean((remote && remote.pro) || (data.user.user_metadata && data.user.user_metadata.nutripate_pro));
+      const proOnAccount = Boolean(serverPro && serverPro.pro);
       if (typeof window.nutripateReadState !== 'function' || typeof window.nutripateReplaceState !== 'function') return;
       const allowDraftClaim = pendingMode === 'signup' && !String((window.nutripateReadState()?.owner || {}).email || '').trim();
       let merged = mergeStates(window.nutripateReadState(), remote || {}, accountEmail, proOnAccount, allowDraftClaim);
@@ -726,11 +765,17 @@
       if (pendingMode) pendingMode = '';
       if (serverPro) {
         const same = Boolean(merged.state.pro) === serverPro.pro && merged.state.proUntil === serverPro.proUntil && (merged.state.proPlan || '') === (serverPro.proPlan || '') && Number(merged.state.proMonths || 0) === Number(serverPro.proMonths || 0);
+        const currentState = window.nutripateReadState() || {};
+        const sameAccountMarker = (currentState.proVerifiedFor || null) === (serverPro.verified || serverPro.pro ? data.user.id : null);
         merged.state.pro = serverPro.pro;
         merged.state.proUntil = serverPro.proUntil;
         merged.state.proPlan = serverPro.proPlan;
         merged.state.proMonths = serverPro.proMonths;
-        if (!same) merged.changed = true;
+        merged.state.proVerifiedFor = serverPro.verified || serverPro.pro ? data.user.id : null;
+        if (!same || !sameAccountMarker) {
+          merged.changed = true;
+          merged.needsApply = true;
+        }
       }
       if (merged.needsApply && typeof window.nutripateReplaceState === 'function') window.nutripateReplaceState(merged.state, { isolated: merged.isolated });
       syncing = false;

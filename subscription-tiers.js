@@ -4,8 +4,19 @@
   const comparison = `<section class="plan-comparison" aria-label="Возможности тарифов"><h2>Что входит в тарифы</h2>${free}${pro}</section>`;
 
   function proActive() {
-    const until = Date.parse(state.proUntil || '');
-    return Number.isFinite(until) ? until > Date.now() : Boolean(state.pro);
+    return typeof window.nutripateProIsActive === 'function' && window.nutripateProIsActive(state);
+  }
+  if (typeof window.nutripateProStatus === 'function' && !window.nutripateProStatus.nutripateVerified) {
+    const originalStatus = window.nutripateProStatus;
+    const verifiedStatus = function (value = state) {
+      if (proActiveFor(value)) return originalStatus(value);
+      return { title: 'PRO не активен', detail: 'На этом аккаунте нет подтверждённой действующей подписки.' };
+    };
+    function proActiveFor(value) {
+      return typeof window.nutripateProIsActive === 'function' && window.nutripateProIsActive(value);
+    }
+    verifiedStatus.nutripateVerified = true;
+    window.nutripateProStatus = verifiedStatus;
   }
   function requirePro() {
     if (proActive()) return false;

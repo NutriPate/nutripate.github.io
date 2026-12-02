@@ -4,7 +4,7 @@
   document.head.appendChild(style);
   window.viewMore = function () {
     const owner = state.owner && state.owner.name ? state.owner.name : 'Настроить';
-    const pro = Boolean(state.pro) && (!state.proUntil || Date.parse(state.proUntil) > Date.now());
+    const pro = typeof window.nutripateProIsActive === 'function' && window.nutripateProIsActive(state);
     const planLabel = { month: '1 месяц', half: '6 месяцев', half_year: '6 месяцев', year: '12 месяцев' }[state.proPlan] || 'оплаченный период';
     const mark = (code) => pro && (state.proPlan === code || (code === 'half_year' && state.proPlan === 'half')) ? ' active' : '';
     const foodHelp = [

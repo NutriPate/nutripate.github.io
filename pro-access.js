@@ -1,8 +1,6 @@
 (function () {
   function isPro() {
-    const until = Date.parse(state.proUntil || '');
-    if (Number.isFinite(until)) return until > Date.now();
-    return Boolean(state.pro);
+    return typeof window.nutripateProIsActive === 'function' && window.nutripateProIsActive(state);
   }
 
   function needPro() {
