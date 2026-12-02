@@ -1,5 +1,6 @@
 /* Keep diagnosis choices even-width and remove the nested pill inside a card. */
 .modal .form .choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important;width:100%}
+.modal .form .choice-grid[hidden],.modal .form .form-hint[hidden]{display:none!important}
 .modal .form .choice-grid>.choice-chip{display:block!important;width:100%!important;min-width:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;line-height:1.35!important}
 .modal .form .choice-chip input[type="checkbox"],.modal .form .choice-chip input[type="radio"]{position:absolute!important;width:1px!important;height:1px!important;min-height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;opacity:0!important}
 .modal .form .choice-chip span{display:flex!important;align-items:center;justify-content:center;width:100%;min-height:48px;padding:10px 8px!important;border:1px solid var(--line)!important;border-radius:14px!important;background:#fff!important;text-align:center;white-space:normal;overflow-wrap:anywhere;cursor:pointer}

@@ -23,8 +23,8 @@
       const grid = allergen.closest('.choice-grid');
       const hint = section.querySelector('.form-hint');
       const show = allergy.checked;
-      if (grid) grid.style.display = show ? 'grid' : 'none';
-      if (hint) hint.style.display = show ? 'block' : 'none';
+      if (grid) { grid.hidden = !show; grid.style.display = show ? 'grid' : ''; }
+      if (hint) { hint.hidden = !show; hint.style.display = show ? 'block' : ''; }
       if (!show) section.querySelectorAll('input[name="allergen"]:checked').forEach(input => {
         input.checked = false;
       });
@@ -85,6 +85,18 @@
       .observe(modalContent, { childList: true, subtree: true });
   }
 
+  // The final food-detail renderer is wrapped several times by legacy fixes.
+  // Run once after it finishes so the CTA reflects the active pet's saved
+  // ration instead of depending on MutationObserver timing.
+  const renderFoodDetails = window.foodDetails;
+  if (typeof renderFoodDetails === 'function') {
+    window.foodDetails = function (id) {
+      const result = renderFoodDetails.apply(this, arguments);
+      queueMicrotask(() => syncSecondFoodLabel(modalContent || document));
+      return result;
+    };
+  }
+
   const addSecondary = window.addSecondaryFoodWeb;
   if (typeof addSecondary === 'function') {
     window.addSecondaryFoodWeb = function (id) {
@@ -116,7 +128,7 @@
     const button = event.target.closest?.('[data-add-ration]');
     if (!button || !button.classList.contains('primary')) return;
     const id = button.getAttribute('data-add-ration');
-    if (!rationContext(id)) return;
+    if (!rationContext(id) && button.dataset.rationAction !== 'replace-secondary') return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
