@@ -69,6 +69,13 @@
       return original.apply(this, arguments);
     };
   }
+  if (typeof window.addSecondaryFoodWeb === 'function') {
+    const original = window.addSecondaryFoodWeb;
+    window.addSecondaryFoodWeb = function () {
+      if (requirePro()) return;
+      return original.apply(this, arguments);
+    };
+  }
   if (typeof window.selectFood === 'function') {
     const original = window.selectFood;
     window.selectFood = function () {
