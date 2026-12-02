@@ -126,5 +126,19 @@
     return Math.max(0, pyRound(grams / 5) * 5);
   }
 
-  return { pyRound, ageMonths, rer, derFactor, kcalBase, kcalNeed, portionGrams, goalWeight, isLosing };
+  function foodBudgetKcal(pet, treatsKcal) {
+    const need = kcalNeed(pet);
+    const treats = Math.max(0, Number(treatsKcal) || 0);
+    return pyRound(Math.max(need * 0.75, need - treats));
+  }
+
+  function rationGrams(pet, food, share = 100, treatsKcal = 0) {
+    const kcal100 = Number(food && food.kcalPer100g);
+    const percent = Math.max(0, Math.min(100, Number(share) || 0));
+    if (!Number.isFinite(kcal100) || kcal100 <= 0 || percent <= 0) return 0;
+    const kcal = foodBudgetKcal(pet, treatsKcal) * percent / 100;
+    return Math.max(0, pyRound((kcal / kcal100 * 100) / 5) * 5);
+  }
+
+  return { pyRound, ageMonths, rer, derFactor, kcalBase, kcalNeed, portionGrams, foodBudgetKcal, rationGrams, goalWeight, isLosing };
 });
