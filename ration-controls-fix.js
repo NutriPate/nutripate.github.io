@@ -17,6 +17,8 @@
       ? [root, ...root.querySelectorAll('.form-section')]
       : [...root.querySelectorAll('.form-section')];
     for (const section of sections) {
+      const diagnosis = section.querySelector('input[name="diagnosis"]');
+      diagnosis?.closest('.choice-grid')?.classList.add('diagnosis-chip-grid');
       const allergy = section.querySelector('input[name="diagnosis"][value="allergy"]');
       const allergen = section.querySelector('input[name="allergen"]');
       if (!allergy || !allergen) continue;
