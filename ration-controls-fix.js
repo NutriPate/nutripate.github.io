@@ -1,63 +1,117 @@
 (() => {
-  const originalPetForm = window.petForm;
-  if (typeof originalPetForm === 'function') {
-    const wrappedPetForm = function () {
-      const result = originalPetForm.apply(this, arguments);
-      const sections = [...document.querySelectorAll('#modalContent .form-section')];
-      const section = sections.find(item => item.textContent.includes('Здоровье и аллергии'));
-      if (!section) return result;
+  const appState = () => {
+    try { if (typeof state !== 'undefined') return state; } catch (_) {}
+    return window.state || {};
+  };
 
+  const currentPet = () => {
+    try { if (typeof activePet === 'function') return activePet(); } catch (_) {}
+    return typeof window.activePet === 'function' ? window.activePet() : null;
+  };
+
+  // Keep allergen choices out of the form unless the Allergy diagnosis is on.
+  // Delegated handling plus a MutationObserver covers every petForm override
+  // and every time the dialog content is replaced.
+  function syncAllergenVisibility(root = document) {
+    const sections = root.matches?.('.form-section')
+      ? [root, ...root.querySelectorAll('.form-section')]
+      : [...root.querySelectorAll('.form-section')];
+    for (const section of sections) {
       const allergy = section.querySelector('input[name="diagnosis"][value="allergy"]');
-      const grids = section.querySelectorAll('.choice-grid');
-      const allergenGrid = grids[1];
+      const allergen = section.querySelector('input[name="allergen"]');
+      if (!allergy || !allergen) continue;
+      const grid = allergen.closest('.choice-grid');
       const hint = section.querySelector('.form-hint');
-      if (!allergy || !allergenGrid) return result;
-
-      const syncAllergenVisibility = () => {
-        const show = allergy.checked;
-        allergenGrid.style.display = show ? 'grid' : 'none';
-        if (hint) hint.style.display = show ? 'block' : 'none';
-      };
-      section.querySelectorAll('input[name="diagnosis"]').forEach(input => {
-        input.addEventListener('change', syncAllergenVisibility);
+      const show = allergy.checked;
+      if (grid) grid.style.display = show ? 'grid' : 'none';
+      if (hint) hint.style.display = show ? 'block' : 'none';
+      if (!show) section.querySelectorAll('input[name="allergen"]:checked').forEach(input => {
+        input.checked = false;
       });
-      syncAllergenVisibility();
-      return result;
-    };
-    window.petForm = wrappedPetForm;
-    try { petForm = wrappedPetForm; } catch (_) {}
+    }
   }
 
-  const originalFoodDetails = window.foodDetails;
-  if (typeof originalFoodDetails === 'function') {
-    const wrappedFoodDetails = function (id) {
-      const result = originalFoodDetails.apply(this, arguments);
-      const pet = typeof window.activePet === 'function' ? window.activePet() : null;
-      if (!pet) return result;
+  const modalContent = document.getElementById('modalContent');
+  if (modalContent) {
+    syncAllergenVisibility(modalContent);
+    new MutationObserver(() => syncAllergenVisibility(modalContent))
+      .observe(modalContent, { childList: true, subtree: true });
+  }
+  document.addEventListener('change', event => {
+    if (event.target?.matches?.('input[name="diagnosis"]')) {
+      queueMicrotask(() => syncAllergenVisibility(event.target.closest('.form-section') || document));
+    }
+  });
 
-      const primaryId = state.selectedFoods && state.selectedFoods[pet.id];
-      const secondaryId = state.ration && state.ration[pet.id] && state.ration[pet.id].secondaryId;
-      if (!primaryId || !secondaryId || id === primaryId || id === secondaryId) return result;
+  function rationContext(foodId) {
+    const pet = currentPet();
+    const current = appState();
+    if (!pet) return null;
+    const primaryId = current.selectedFoods?.[pet.id];
+    const ration = current.ration?.[pet.id] || {};
+    const secondaryId = ration.secondaryId;
+    if (!primaryId || !secondaryId || foodId === primaryId || foodId === secondaryId) return null;
+    return { pet, current, ration };
+  }
 
-      const addButton = document.querySelector('#modalContent [data-add-ration]');
-      if (addButton && /добавить вторым кормом/i.test(addButton.textContent || '')) {
-        addButton.textContent = 'Заменить второй корм';
-        addButton.dataset.rationAction = 'secondary';
+  function syncSecondFoodLabel(root = document) {
+    const content = root.matches?.('#modalContent') ? root : root.querySelector?.('#modalContent');
+    if (!content?.querySelector('.food-detail')) return;
+    const addButton = content.querySelector('.food-detail [data-add-ration].primary');
+    if (!addButton) return;
+    const context = rationContext(addButton.getAttribute('data-add-ration'));
+    if (context) {
+      addButton.textContent = 'Заменить второй корм';
+      addButton.dataset.rationAction = 'replace-secondary';
+    } else if (addButton.dataset.rationAction === 'replace-secondary') {
+      delete addButton.dataset.rationAction;
+    }
+  }
+
+  // The dialog is rendered after this script starts, so observe it just like
+  // the pet form. This avoids depending on which legacy foodDetails wrapper
+  // happens to be the last one in the page.
+  if (modalContent) {
+    syncSecondFoodLabel(modalContent);
+    new MutationObserver(() => syncSecondFoodLabel(modalContent))
+      .observe(modalContent, { childList: true, subtree: true });
+  }
+
+  const addSecondary = window.addSecondaryFoodWeb;
+  if (typeof addSecondary === 'function') {
+    window.addSecondaryFoodWeb = function (id) {
+      const pet = currentPet();
+      const current = appState();
+      const oldRation = pet && current.ration?.[pet.id];
+      const oldSecondaryId = oldRation?.secondaryId;
+      const oldShare = oldRation?.share;
+      const result = addSecondary.apply(this, arguments);
+      // Replacing an item keeps the user's existing split; adding the first
+      // secondary food continues to use the app's normal default split.
+      const nextState = appState();
+      if (oldSecondaryId && pet && nextState.ration?.[pet.id]?.secondaryId === id && Number.isFinite(Number(oldShare))) {
+        nextState.ration[pet.id].share = Number(oldShare);
+        if (typeof window.save === 'function') window.save();
+        else { try { if (typeof save === 'function') save(); } catch (_) {} }
+        if (typeof window.render === 'function') window.render();
+        else { try { if (typeof render === 'function') render(); } catch (_) {} }
       }
       return result;
     };
-    window.foodDetails = wrappedFoodDetails;
-    try { foodDetails = wrappedFoodDetails; } catch (_) {}
+    try { addSecondaryFoodWeb = window.addSecondaryFoodWeb; } catch (_) {}
   }
 
-  // Intercept this explicit action before the legacy text-based click handler.
+  // Intercept the primary action before the older handler. If a second food
+  // already exists, that action replaces it. The separate soft button still
+  // replaces the primary food through the existing handler.
   window.addEventListener('click', event => {
-    const button = event.target.closest && event.target.closest('[data-ration-action="secondary"]');
-    if (!button) return;
+    const button = event.target.closest?.('[data-add-ration]');
+    if (!button || !button.classList.contains('primary')) return;
+    const id = button.getAttribute('data-add-ration');
+    if (!rationContext(id)) return;
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    const id = button.getAttribute('data-add-ration');
     if (typeof window.addSecondaryFoodWeb === 'function') window.addSecondaryFoodWeb(id);
   }, true);
 })();
