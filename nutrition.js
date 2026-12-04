@@ -121,7 +121,7 @@
   }
 
   function portionGrams(pet, food) {
-    const kcal100 = Number(food && food.kcalPer100g) || 370;
+    const kcal100 = foodEnergy(food).kcalPer100g;
     const grams = kcalNeed(pet) / kcal100 * 100;
     return Math.max(0, pyRound(grams / 5) * 5);
   }
@@ -133,12 +133,24 @@
   }
 
   function rationGrams(pet, food, share = 100, treatsKcal = 0) {
-    const kcal100 = Number(food && food.kcalPer100g);
+    const kcal100 = foodEnergy(food).kcalPer100g;
     const percent = Math.max(0, Math.min(100, Number(share) || 0));
     if (!Number.isFinite(kcal100) || kcal100 <= 0 || percent <= 0) return 0;
     const kcal = foodBudgetKcal(pet, treatsKcal) * percent / 100;
     return Math.max(0, pyRound((kcal / kcal100 * 100) / 5) * 5);
   }
 
-  return { pyRound, ageMonths, rer, derFactor, kcalBase, kcalNeed, portionGrams, foodBudgetKcal, rationGrams, goalWeight, isLosing };
+  // Wet catalog entries that contain old dry-food template values (for example
+  // 368/390 kcal per 100 g) use a transparent species-level estimate instead.
+  // A verified, plausible product value always takes precedence.
+  function foodEnergy(food) {
+    const form = String(food && food.form || '').toLowerCase();
+    const value = Number(food && food.kcalPer100g);
+    const valid = Number.isFinite(value) && value > 0 && (form !== 'wet' || value <= 180);
+    if (valid) return { kcalPer100g: value, estimated: Boolean(food && food.caloriesEstimated) };
+    const species = String(food && food.species || '').toLowerCase();
+    return { kcalPer100g: form === 'wet' ? (species === 'dog' ? 100 : 80) : (species === 'dog' ? 360 : 370), estimated: true };
+  }
+
+  return { pyRound, ageMonths, rer, derFactor, kcalBase, kcalNeed, portionGrams, foodBudgetKcal, rationGrams, foodEnergy, goalWeight, isLosing };
 });
