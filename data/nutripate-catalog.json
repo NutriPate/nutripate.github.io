@@ -187,14 +187,15 @@
       "composition": "Состав: Мясо и мясные субпродукты, подсолнечное масло, продукты животного происхождения, кукурузная мука, витамины и минеральные вещества, загустители, аминокислоты (в том числе таурин), продукты растительного происхождения (в том числе растительная клетчатка), рыбий жир, маннанолигосахариды, сахара, экстракт бархатцев прямостоячих (источник лютеина). Источники легкоусвояемых ингредиентов: мясные субпродукты, кукурузная мука.",
       "compositionVerified": true,
       "compositionSource": "Официальная карточка 4 Лапы: https://4lapy.ru/product/royal-canin-gastrointestinal-vlazhnyj-korm-pauch-dlya-podderzhaniya-pishchevaritelnoj-sistemy-u-koshek-85-gr-87618-1061697/",
-      "proteinPer100g": 34,
-      "fatPer100g": 16,
-      "kcalPer100g": 390,
-      "fiberPer100g": 3.5,
-      "ashPer100g": 6.4,
-      "moisturePer100g": 9,
-      "phosphorusPer100g": 0.84,
-      "sodiumPer100g": null,
+      "proteinPer100g": 8,
+      "fatPer100g": 5.6,
+      "kcalPer100g": 95.5,
+      "kcalVerifiedSource": "https://www.royalcanin.com/hk/en-hk/cats/products/vet-products/gastrointestinal-4039",
+      "fiberPer100g": 0.5,
+      "ashPer100g": 1.7,
+      "moisturePer100g": 81,
+      "phosphorusPer100g": null,
+      "sodiumPer100g": 0.12,
       "size": "any",
       "grainFree": false,
       "jointSupport": false,
@@ -261,7 +262,7 @@
       "priceRub": 153,
       "priceVerifiedRegion": "Москва",
       "priceVerifiedSource": "https://4lapy.ru/product/royal-canin-gastrointestinal-vlazhnyj-korm-pauch-dlya-podderzhaniya-pishchevaritelnoj-sistemy-u-koshek-85-gr-87618-1061697/",
-      "description": "Влажный корм для кошек, для повседневного кормления. Первый указанный ингредиент: Мясо и мясные субпродукты. Показатели: белок 34%, жир 16%, 390 ккал/100 г.",
+      "description": "Влажный диетический корм для кошек при расстройствах пищеварения. Белок 8%, жир 5,6%, энергетическая ценность 955 ккал/кг.",
       "productUrl": "https://4lapy.ru/product/royal-canin-gastrointestinal-vlazhnyj-korm-pauch-dlya-podderzhaniya-pishchevaritelnoj-sistemy-u-koshek-85-gr-87618-1061697/"
     },
     {
@@ -1136,7 +1137,7 @@
       "priceRub": 153,
       "priceVerifiedRegion": "Москва",
       "priceVerifiedSource": "https://4lapy.ru/product/royal-canin-urinary-s-o-vlazhnyj-korm-pauch-dlya-koshek-pri-zabolevaniyah-distalnogo-otdela-mochevydelitelnoj-sistemy-85-gr-94237-1065958/",
-      "description": "Влажный корм для кошек, для повседневного кормления. Первый указанный ингредиент: Мясо и мясные субпродукты. Показатели: белок 34%, жир 16%, 390 ккал/100 г.",
+      "description": "Влажный диетический корм для кошек при расстройствах пищеварения. Белок 8%, жир 5,6%, энергетическая ценность 955 ккал/кг.",
       "productUrl": "https://4lapy.ru/product/royal-canin-urinary-s-o-vlazhnyj-korm-pauch-dlya-koshek-pri-zabolevaniyah-distalnogo-otdela-mochevydelitelnoj-sistemy-85-gr-94237-1065958/"
     },
     {
@@ -2362,7 +2363,7 @@
       "priceRub": 96,
       "priceVerifiedRegion": "Москва",
       "priceVerifiedSource": "https://4lapy.ru/product/royal-canin-kitten-vlazhnyj-korm-pauch-dlya-kotyat-ot-4-do-12-mesyatsev-kusochki-v-souse-85-gr-614-1000888/",
-      "description": "Влажный корм для кошек, для повседневного кормления. Первый указанный ингредиент: Мясо и мясные субпродукты. Показатели: белок 34%, жир 16%, 390 ккал/100 г.",
+      "description": "Влажный диетический корм для кошек при расстройствах пищеварения. Белок 8%, жир 5,6%, энергетическая ценность 955 ккал/кг.",
       "productUrl": "https://4lapy.ru/product/royal-canin-kitten-vlazhnyj-korm-pauch-dlya-kotyat-ot-4-do-12-mesyatsev-kusochki-v-souse-85-gr-614-1000888/"
     },
     {
@@ -5684,7 +5685,7 @@
       "priceRub": 98,
       "priceVerifiedRegion": "Москва",
       "priceVerifiedSource": "https://4lapy.ru/product/royal-canin-instinctive-vlazhnyj-korm-pauch-dlya-koshek-v-vozraste-ot-1-goda-do-7-let-melkie-kusochki-v-souse-85-gr-615-1000889/",
-      "description": "Влажный корм для кошек, для повседневного кормления. Первый указанный ингредиент: Мясо и мясные субпродукты. Показатели: белок 34%, жир 16%, 390 ккал/100 г.",
+      "description": "Влажный диетический корм для кошек при расстройствах пищеварения. Белок 8%, жир 5,6%, энергетическая ценность 955 ккал/кг.",
       "productUrl": "https://4lapy.ru/product/royal-canin-instinctive-vlazhnyj-korm-pauch-dlya-koshek-v-vozraste-ot-1-goda-do-7-let-melkie-kusochki-v-souse-85-gr-615-1000889/"
     },
     {
