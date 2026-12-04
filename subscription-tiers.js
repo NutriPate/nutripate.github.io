@@ -37,7 +37,10 @@
         updated = updated.replace('<section class="card mint-card more-pro">', `${comparison}<section class="card mint-card more-pro">`);
       }
       if (updated.includes('<div class="benefits">')) {
-        updated = updated.replace(/<div class="benefits">[\s\S]*<\/div>(?=<div class="price)/, '');
+        // Keep all billing periods. A greedy match also consumed the first
+        // two price cards because each card is immediately followed by the
+        // next .price element.
+        updated = updated.replace(/<div class="benefits">[\s\S]*?<\/div>(?=<div class="price)/, '');
       }
       return updated;
     };

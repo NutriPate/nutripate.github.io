@@ -80,7 +80,6 @@
     .account-pointer{display:grid;justify-items:center;gap:2px;margin:4px 0 18px;color:#0a8f8c;text-align:center}
     .account-pointer b{font-size:32px;line-height:1;font-weight:700}
     .account-pointer span{color:#53716f;font-size:14px}
-    .nav-item[data-tab="more"] .nav-alert{width:16px;height:16px;border-radius:50%;background:#B42318;color:#fff;font:700 11px/16px Montserrat,sans-serif;text-align:center;pointer-events:none}
     .web-own-name{display:grid;gap:6px;color:#53716f;font:14px Montserrat,sans-serif}
     .web-own-name input{width:100%;box-sizing:border-box;border:1px solid #d8e5e1;border-radius:14px;padding:14px 15px;background:#fff;color:#07383a;font:16px Montserrat,sans-serif}
     #accountAnchor .primary,#accountAnchor .soft-button{width:100%;min-height:48px;margin-top:8px}
@@ -174,22 +173,9 @@
   function markAccountNav() {
     const more = document.querySelector(".nav-item[data-tab='more']");
     if (!more) return;
-    let badge = more.querySelector(".nav-alert");
-    if (AUTH_FROZEN) {
-      if (badge) badge.remove();
-      return;
-    }
-    if (accountEmail) {
-      if (badge) badge.remove();
-      return;
-    }
-    if (!badge) {
-      badge = document.createElement("span");
-      badge.className = "nav-alert";
-      badge.textContent = "!";
-      badge.setAttribute("aria-hidden", "true");
-      more.prepend(badge);
-    }
+    // Account status is shown inside the account section. The red exclamation
+    // was confusing and looked like an application error to signed-out users.
+    more.querySelectorAll(".nav-alert").forEach((badge) => badge.remove());
   }
 
   function accountSection() {
