@@ -39,12 +39,18 @@
       return;
     }
     button.disabled = true;
+    const idleLabel = button.textContent;
+    button.textContent = 'Создаём платёж…';
+    error.setAttribute('role', 'status');
     const back = new URL('payment/success.html', location.href);
     back.searchParams.set('is_app', isApp ? '1' : '0');
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 30000);
     try {
       const response = await fetch(cfg.url.replace(/\/$/, '') + '/functions/v1/create-yookassa-payment', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key },
+        signal: controller.signal,
         body: JSON.stringify({
           email,
           planId,
@@ -59,8 +65,13 @@
       back.searchParams.set('payment_id', data.payment_id || '');
       location.href = data.confirmation_url;
     } catch (err) {
-      error.textContent = err.message || 'Не удалось открыть оплату';
+      error.textContent = err.name === 'AbortError'
+        ? 'Платёжный сервис не ответил за 30 секунд. Проверьте, не открылась ли ЮKassa в другой вкладке; если нет — попробуйте ещё раз чуть позже.'
+        : (err.message || 'Не удалось открыть оплату. Проверьте подключение и попробуйте ещё раз.');
       button.disabled = false;
+      button.textContent = idleLabel;
+    } finally {
+      window.clearTimeout(timeoutId);
     }
   });
 })();
