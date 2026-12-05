@@ -67,6 +67,10 @@ html,body,button,input,select,textarea{font-family:"Times New Roman",Times,serif
 .pet-switcher .chevron{font-size:15px!important;color:var(--ink)!important}
 .pet-form select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#5f5f5f 50%),linear-gradient(135deg,#5f5f5f 50%,transparent 50%);background-position:calc(100% - 17px) 20px,calc(100% - 12px) 20px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .pet-form .form-section:first-child>label:first-of-type{margin-top:0}
+.pet-form .choice-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.pet-form .choice-chip{display:block!important;width:100%!important;min-width:0!important;font-size:14px!important}
+.pet-form .choice-chip span{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:48px!important;height:48px!important;padding:8px 10px!important;border-radius:16px!important;text-align:center!important;line-height:1.2!important}
+.ration-target-note{margin:-3px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:#f4faf8;color:var(--ink);font-size:12px;line-height:1.4}
 @media(min-width:701px){
   .modal{width:420px!important;max-width:420px!important;max-height:92svh!important}
   .modal>div{padding:18px!important}
