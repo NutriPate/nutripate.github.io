@@ -1304,4 +1304,45 @@ petForm=function(raw){
   }
 };
 
+// When a ration contains two foods, show each food's actual share in the next
+// meal. The meal tracker still counts the combined amount for the bowl.
+const rationFoodSlidesBeforeBreakdown=rationFoodSlides;
+rationFoodSlides=function(primary){
+  const pet=activePet();
+  const items=rationItems(pet,primary);
+  if(!items.length)return rationFoodSlidesBeforeBreakdown(primary);
+  const rows=mealRows(),logged=loggedToday(),mealIndex=Math.min(logged.length,2);
+  const row=rows[mealIndex]||rows[2];
+  const split=total=>{total=Math.max(0,Number(total)||0);const a=pyRound(total/3),b=pyRound(total/3);return [a,b,Math.max(0,total-a-b)]};
+  const foods=items.map((item,index)=>({food:item.food,share:item.share,grams:split(item.grams)[mealIndex],index}));
+  const top=`СЛЕДУЮЩЕЕ · ${row?.time||'19:00'} · ${row?.grams||0} г всего`;
+  const meal=row?.name||'Вечерняя порция';
+  const slides=foods.map(item=>`<div class="hero-row ration-slide"><div><div class="meal-top">${top}</div><h2>${esc(meal)}</h2><div class="grams">${item.grams}<small>г</small></div>${foods.length>1?`<p class="ration-kind">${item.index?'Второй':'Основной'} корм · ${item.share}% дневного рациона</p>`:''}<button type="button" class="food-line hero-food-open" onclick="foodDetails('${esc(item.food.id)}')">${esc(foodCardName(item.food))}</button></div><button type="button" class="pack hero-food-open" onclick="foodDetails('${esc(item.food.id)}')" aria-label="${esc(item.food.name)}"><img class="hero-food-photo" src="${foodImage(item.food)}" alt=""></button></div>`).join('');
+  const dots=foods.length>1?`<div class="ration-dots">${foods.map((item,index)=>`<button type="button" class="ration-dot${index?'':' on'}" data-ration-dot="${index}" aria-label="${index?'Второй корм':'Основной корм'}"></button>`).join('')}</div>`:'';
+  const arrow=foods.length>1?'<button type="button" class="ration-arrow" data-ration-next aria-label="Листать корм"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 5.8 15 12l-5.8 6.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'';
+  return `<div class="ration-swipe" data-ration-swipe data-index="0"><div class="ration-track">${slides}</div>${arrow}</div>${dots}`;
+};
+
+// Keep one diary event per meal, but record the true per-food split for mixed
+// rations instead of attributing the full bowl to the primary food.
+const actionsBeforeMixedRationLog=actions;
+actions=function(name){
+  if(name!=='feed')return actionsBeforeMixedRationLog(name);
+  const pet=activePet(),before=loggedToday().length;
+  const result=actionsBeforeMixedRationLog(name);
+  const feeds=loggedToday();
+  if(!pet||feeds.length<=before)return result;
+  const items=rationItems(pet),row=mealRows()[before],mealIndex=Math.min(before,2);
+  if(items.length<2)return result;
+  const split=total=>{total=Math.max(0,Number(total)||0);const a=pyRound(total/3),b=pyRound(total/3);return [a,b,Math.max(0,total-a-b)]};
+  const breakdown=items.map(item=>({foodId:item.food.id,name:`${item.food.brand} · ${item.food.name}`,grams:split(item.grams)[mealIndex],share:item.share}));
+  const entry=feeds[feeds.length-1];
+  entry.foodBreakdown=breakdown;
+  entry.foodName=breakdown.map(item=>`${item.name} — ${item.grams} г`).join(' + ');
+  if(row)entry.grams=row.grams;
+  save();
+  render();
+  return result;
+};
+
 
