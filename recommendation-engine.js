@@ -161,10 +161,12 @@
   const namedDogSize = name => {
     const text = String(name || '').toLowerCase();
     if (/всех пород|all breeds/.test(text)) return 'any';
-    if (/мини|мелк\w*(?:\s+\w+){0,2}\s+пород|\bmini\b|\bsmall\b/.test(text)) return 'mini';
-    if (/средн\w*(?:\s+\w+){0,2}\s+пород|\bmedium\b/.test(text)) return 'medium';
+    if (/померан|чихуа|йорк|той-|той |шпиц|мопс/.test(text)) return 'mini';
+    if (/мини|мелк[а-яё]*\s+пород|\bmini\b|\bsmall\b/.test(text)) return 'mini';
+    if (/средн[а-яё]* и крупн/.test(text)) return 'large';
+    if (/средн[а-яё]*\s+пород|\bmedium\b/.test(text)) return 'medium';
     if (/гигант|\bgiant\b/.test(text)) return 'giant';
-    if (/крупн\w*(?:\s+\w+){0,2}\s+пород|\bmaxi\b|\blarge\b/.test(text)) return 'large';
+    if (/крупн[а-яё]*\s+пород|\bmaxi\b|\blarge\b/.test(text)) return 'large';
     return 'any';
   };
   const dogSizeGap = (petSize, foodSize) => {
