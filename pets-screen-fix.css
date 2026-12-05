@@ -14,10 +14,10 @@
 .pets-info-row strong { font-weight:400; text-align:right; }
 .pets-info-row b { color:var(--teal); font-size:20px; font-weight:400; }
 .pets-ration-card { margin:16px 0; padding:17px 15px; border:1px solid var(--line); border-radius:18px; background:#fff; }
-.pets-ration-card h3 { margin:0 0 4px; font:700 17px/1.2 Georgia,"Times New Roman",serif; }
-.pets-ration-card p { margin:3px 0; color:var(--muted); }
+.pets-ration-card h3 { margin:0 0 4px; font-size:16px!important; font-weight:600!important; line-height:1.3!important; }
+.pets-ration-card p { margin:3px 0; color:var(--muted); font-size:15px!important; font-weight:500!important; line-height:1.35!important; }
 .pets-report-card { margin:16px 0 18px; padding:17px 15px 16px; border:0; border-radius:20px; background:var(--mint); }
-.pets-report-card h3 { margin:0 0 8px; font:700 18px/1.2 Georgia,"Times New Roman",serif; }
+.pets-report-card h3 { margin:0 0 8px; font-size:16px!important; font-weight:600!important; line-height:1.3!important; }
 .pets-report-card p { margin:0 0 12px; color:var(--muted); }
 .pets-report-card .primary { width:100%; min-height:48px; border-radius:17px; }
 .pets-add { margin-top:16px; padding:15px 0; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; color:var(--ink); text-align:left; font-weight:700; }
