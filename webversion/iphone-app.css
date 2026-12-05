@@ -216,3 +216,10 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .modal .form label input[type="checkbox"]:focus-visible{outline:3px solid #13b5b566;outline-offset:2px}
 #barcodeFoodMatches{display:grid;gap:10px;margin-top:12px}
 #barcodeFoodMatches>.barcode-food-option{margin:0}
+.pet-form .breed-picker-button{min-height:52px;padding:0 14px;border:1px solid #cbdcd7;border-radius:16px;background:#fff;color:var(--ink);font-size:16px;font-weight:500;box-shadow:0 1px 2px #092f3208;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.pet-form .breed-picker-button:hover{border-color:var(--teal);background:#f5fbfa;box-shadow:0 0 0 2px #13b5b51a}
+.pet-form .breed-picker-button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.pet-form .breed-picker-button strong{font-size:24px;color:var(--teal)}
+.breed-reference-row{min-height:48px!important;padding:0 14px!important;border:1px solid #cbdcd7!important;border-radius:16px!important;background:#fff!important;box-shadow:0 1px 2px #092f3208;color:var(--ink);font-weight:500;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.breed-reference-row:hover{border-color:var(--teal)!important;background:#f5fbfa!important;box-shadow:0 0 0 2px #13b5b51a}
+.breed-reference-row:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
