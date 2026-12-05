@@ -1300,13 +1300,40 @@ petForm=function(raw){
       tile.style.setProperty('line-height','1.2','important');
     });
   };
-  grids.forEach(applyGrid);
+  const applyPills=grid=>{
+    grid.style.setProperty('display','flex','important');
+    grid.style.setProperty('flex-wrap','wrap','important');
+    grid.style.setProperty('align-items','flex-start','important');
+    grid.style.setProperty('gap','8px','important');
+    grid.style.removeProperty('grid-template-columns');
+    grid.querySelectorAll('.choice-chip').forEach(label=>{
+      label.style.setProperty('display','inline-flex','important');
+      label.style.setProperty('width','auto','important');
+      label.style.setProperty('min-width','0','important');
+      label.style.setProperty('flex','0 0 auto','important');
+      label.style.setProperty('margin','0','important');
+      const tile=label.querySelector('span');
+      if(!tile)return;
+      tile.style.setProperty('display','inline-flex','important');
+      tile.style.setProperty('align-items','center','important');
+      tile.style.setProperty('justify-content','center','important');
+      tile.style.setProperty('width','auto','important');
+      tile.style.setProperty('height','auto','important');
+      tile.style.setProperty('min-height','42px','important');
+      tile.style.setProperty('padding','9px 14px','important');
+      tile.style.setProperty('border-radius','999px','important');
+      tile.style.setProperty('text-align','center','important');
+      tile.style.setProperty('line-height','1.2','important');
+      tile.style.setProperty('white-space','nowrap','important');
+    });
+  };
+  grids.forEach((grid,index)=>index<2?applyGrid(grid):applyPills(grid));
   const health=[...form.querySelectorAll('.form-section')].find(section=>section.querySelector('input[name="diagnosis"]'));
   const allergy=health?.querySelector('input[name="diagnosis"][value="allergy"]');
   const allergenGrid=health?.querySelectorAll('.choice-grid')[1];
   if(allergy&&allergenGrid){
     const syncAllergenGrid=()=>{
-      if(allergy.checked)applyGrid(allergenGrid);
+      if(allergy.checked)applyPills(allergenGrid);
       else allergenGrid.style.setProperty('display','none','important');
     };
     allergy.addEventListener('change',syncAllergenGrid);
@@ -1408,7 +1435,7 @@ window.togglePetAllergens = input => {
   const hint = health?.querySelector('.form-hint');
   if (!allergy || !allergenGrid) return;
   const visible = allergy.checked;
-  allergenGrid.style.setProperty('display', visible ? 'grid' : 'none', 'important');
+  allergenGrid.style.setProperty('display', visible ? 'flex' : 'none', 'important');
   if (hint) hint.style.setProperty('display', visible ? 'block' : 'none', 'important');
 };
 const syncPetAllergenVisibility = () => window.togglePetAllergens();
