@@ -350,6 +350,16 @@ const foodDetailsNoPrimaryFix=foodDetails;foodDetails=function(id){const noPrima
 const foodDetailsNoPrimaryFinal=foodDetails;foodDetails=function(id){const noPrimary=!chosenFood();foodDetailsNoPrimaryFinal(id);if(noPrimary){const button=document.querySelector('#modalContent .primary');if(button){button.textContent=foodRecommendation(foodById(id),activePet())?'Добавить в рацион':'Проверить этикетку';button.onclick=()=>window.selectFood(id)}}};
 const viewTodayHideNormWithoutFood=viewToday;viewToday=function(){const p=activePet(),html=viewTodayHideNormWithoutFood();if(!p||chosenFood())return html;return html.replace(/<div class="card norm">[\s\S]*?<\/div>/,'')};render();
 function shortComposition(composition){let text=String(composition||'').replace(/\s+/g,' ').trim().replace(/^Состав[:.]?\s*/i,'');if(/артикул|характеристики основные/i.test(text)){const marker=text.toLowerCase().lastIndexOf('состав ');if(marker>=0)text=text.slice(marker+7)}text=text.split(/не содержит|питательные вещества|витамины и микроэлементы|гарантированные показатели|аналитический состав|источники легкоусвояемых|кроме заявленных|в связи с использованием/i)[0];text=text.replace(/\([^)]*\)/g,'').replace(/\*+/g,'').replace(/\d+(?:[.,]\d+)?\s*%/g,'').replace(/\d+(?:[.,]\d+)?\s*(?:мг\/кг|ме\/кг|г\/кг)/gi,'');const junk=/источник|натуральн|высокая|поддержание|формула|характеристик|артикул|не содержит|гипоаллерген|помогает|деликатн|тщательно|предотврат|здоровь|аллергическ|^белки$|^жиры$/i;const parts=text.split(/[,;]/).map(s=>s.replace(/\s+/g,' ').replace(/^[\s.:-]+|[\s.:-]+$/g,'')).filter(s=>s.length>2&&s.length<72&&!junk.test(s)&&!/^\d/.test(s)).slice(0,6);if(parts.length<2)return '';return parts.map((s,i)=>i?s.charAt(0).toLowerCase()+s.slice(1):s.charAt(0).toUpperCase()+s.slice(1)).join(', ').replace(/\s+/g,' ').replace(/[,\s]+$/,'')+'.'}
+function foodNutritionSummary(food){
+  const number=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value))?Number(value):null;
+  const protein=number(food.proteinPer100g),fat=number(food.fatPer100g),fiber=number(food.fiberPer100g),ash=number(food.ashPer100g),moisture=number(food.moisturePer100g);
+  const carbs=[protein,fat,fiber,ash,moisture].every(value=>value!==null)?100-protein-fat-fiber-ash-moisture:null;
+  const energy=window.NutriPateNutrition?.foodEnergy(food)||{kcalPer100g:number(food.kcalPer100g),estimated:false};
+  const format=value=>value===null?'Нет данных':`${Number.isInteger(value)?value:value.toFixed(1).replace('.',',')} г`;
+  const validCarbs=carbs!==null&&carbs>=0&&carbs<=100;
+  const rows=[['Калорийность',energy.kcalPer100g===null?'Нет данных':`${energy.estimated?'≈ ':''}${energy.kcalPer100g} ккал`],['Белки',format(protein)],['Жиры',format(fat)],['Углеводы',validCarbs?`≈ ${format(Math.round(carbs*10)/10)}`:'Нет данных']];
+  return `<section class="food-nutrition"><h3>Пищевая ценность на 100 г</h3><div class="food-nutrition-grid">${rows.map(([label,value])=>`<div class="food-nutrition-item"><span>${label}</span><b>${value}</b></div>`).join('')}</div>${validCarbs?'<p class="food-nutrition-note">Углеводы рассчитаны по остальным показателям этикетки — это оценка.</p>':''}</section>`;
+}
 const foodDetailsAppParity=foodDetails;foodDetails=function(id){
   const f=foodById(id);if(!f)return;
   const p=activePet(),ok=Boolean(foodRecommendation(f,p)),image=foodImage(f),tags=f.tags||[];
@@ -366,7 +376,7 @@ const foodDetailsAppParity=foodDetails;foodDetails=function(id){
     :(primary
       ?`<button class="primary full" type="button" data-add-ration="${esc(f.id)}">Добавить вторым кормом</button><button class="soft-button full" type="button" data-add-ration="${esc(f.id)}">Заменить основной корм</button>`
       :`<button class="primary full" type="button" data-add-ration="${esc(f.id)}">Добавить в рацион</button>`);
-  openModal(`<div class="food-detail app-parity-food"><h2>${esc(f.name)}</h2><div class="food-detail-hero">${image?`<img src="${esc(image)}" alt="${esc(f.name)}">`:'<div class="food-placeholder">🥫</div>'}</div>${shortComposition(f.composition)?'<div class="mint-card card food-brief"><h3>Состав</h3><p>'+esc(shortComposition(f.composition))+'</p></div>':''}<div class="food-detail-actions">${rationButtons}${pageLink}${backButton}</div></div>`)
+  openModal(`<div class="food-detail app-parity-food"><h2>${esc(f.name)}</h2><div class="food-detail-hero">${image?`<img src="${esc(image)}" alt="${esc(f.name)}">`:'<div class="food-placeholder">🥫</div>'}</div>${foodNutritionSummary(f)}${shortComposition(f.composition)?'<div class="mint-card card food-brief"><h3>Состав простыми словами</h3><p>'+esc(shortComposition(f.composition))+'</p></div>':''}<div class="food-detail-actions">${rationButtons}${pageLink}${backButton}</div></div>`)
 };
 state.foodChoiceSource=state.foodChoiceSource&&typeof state.foodChoiceSource==='object'?state.foodChoiceSource:{};
 state.foodChoiceConfirmed=state.foodChoiceConfirmed&&typeof state.foodChoiceConfirmed==='object'?state.foodChoiceConfirmed:{};
