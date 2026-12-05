@@ -167,7 +167,7 @@
     });
     if (chosen.length < floor) {
       items.forEach(row => {
-        if (chosen.length >= floor || row.score < minScore || seen.has(row.company)) return;
+        if (chosen.length >= floor || row.score < minScore || seen.has(row.company) || used.has(row.company)) return;
         chosen.push(row); seen.add(row.company);
       });
     }
@@ -238,6 +238,7 @@
       const namedSenior = /старше\s*[7-9]|senior|пожил|\b7\s*\+|\b11\s*\+/i.test(name);
       if (namedSenior && (young || months < 84)) return;
       if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) return;
+      if (pet.sterilized && !young && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
