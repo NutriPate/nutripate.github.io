@@ -1099,7 +1099,7 @@ render();
     const targetWeight = pet ? goalWeight(pet) : null;
     if (pet && chosenFood() && targetWeight !== null) {
       const currentWeight = petWeight(pet);
-      const targetNote = `<p class="ration-target-note">Норма рассчитана для снижения веса: цель ${targetWeight} кг при текущем весе ${currentWeight} кг.</p>`;
+      const targetNote = `<p class="ration-target-note">Норма считается на цель ${targetWeight} кг. Текущий вес в профиле: ${currentWeight} кг.</p>`;
       html = html.replace('<section class="card mint-card hero-card">', `${targetNote}<section class="card mint-card hero-card">`);
     }
     const feeds = loggedToday();

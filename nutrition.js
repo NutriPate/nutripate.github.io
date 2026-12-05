@@ -90,7 +90,17 @@
     let kcal;
     if (isLosing(pet)) {
       const goal = goalWeight(pet) || weight;
-      kcal = Math.max(rer(goal) * factor, 0.6 * rer(weight));
+      if (pet && pet.species === 'cat') {
+        // Count the indoor maintenance of the target weight, then take 20% off.
+        // The old floor was 60% of RER at the current weight. For a profile of
+        // 14 kg now and a 3 kg goal that floor alone was ~304 kcal, which is
+        // 380 g of an 80 kcal/100 g pouch. The floor now stays near the goal.
+        const maintenance = 75 * Math.pow(goal, 0.67);
+        const floorWeight = Math.min(weight, goal / 0.8);
+        kcal = Math.max(maintenance * 0.8, 0.6 * rer(floorWeight));
+      } else {
+        kcal = Math.max(rer(goal) * factor, 0.6 * rer(weight));
+      }
     } else if (pet && pet.species === 'cat' && ageMonths(pet) >= 12) {
       // FEDIAF 2025: adult house cats use 75 kcal/kg^0.67.
       // An intact cat with very high activity uses 85.
