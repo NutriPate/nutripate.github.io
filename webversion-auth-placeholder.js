@@ -538,9 +538,9 @@
         const localRationAt = String((local.rationSetAt || {})[petId] || '');
         const remoteRationAt = String((remote.rationSetAt || {})[petId] || '');
         const pickedRation = (localRationAt || remoteRationAt)
-          ? (remoteRationAt >= localRationAt ? (remoteRation || localRation) : (localRation || remoteRation))
-          : (remoteSaved >= localSaved && remoteRation ? remoteRation : (localRation || remoteRation || {}));
-        if (pickedRation && (pickedRation.secondaryId || pickedRation.share)) ration[petId] = Object.assign({}, pickedRation);
+          ? (remoteRationAt >= localRationAt ? remoteRation : localRation)
+          : (remoteSaved >= localSaved && remoteRation ? remoteRation : (localRation || remoteRation));
+        if (pickedRation && pickedRation.secondaryId) ration[petId] = Object.assign({}, pickedRation);
         const pickedAt = remoteRationAt >= localRationAt ? (remoteRationAt || localRationAt) : (localRationAt || remoteRationAt);
         if (pickedAt) rationSetAt[petId] = pickedAt;
       } else if (clearAt) foodClearedAt[petId] = clearAt;
@@ -909,6 +909,9 @@
   }
 
   async function logout() {
+    if (typeof window.nutripateSyncNow === 'function') {
+      try { await window.nutripateSyncNow(); } catch (error) { console.warn('Logout sync did not complete', error); }
+    }
     await client.auth.signOut();
     accountEmail = '';
     lastPayload = '';
