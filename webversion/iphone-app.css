@@ -220,6 +220,9 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .pet-form .breed-picker-button:hover{border-color:var(--teal);background:#f5fbfa;box-shadow:0 0 0 2px #13b5b51a}
 .pet-form .breed-picker-button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .pet-form .breed-picker-button strong{font-size:24px;color:var(--teal)}
-.breed-reference-row{min-height:48px!important;padding:0 14px!important;border:1px solid #cbdcd7!important;border-radius:16px!important;background:#fff!important;box-shadow:0 1px 2px #092f3208;color:var(--ink);font-weight:500;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
+.breed-reference-row{min-height:48px!important;padding:0 14px!important;border:1px solid #cbdcd7!important;border-radius:var(--app-radius)!important;background:#fff!important;box-shadow:0 1px 2px #092f3208;color:var(--ink);font-weight:500;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease}
 .breed-reference-row:hover{border-color:var(--teal)!important;background:#f5fbfa!important;box-shadow:0 0 0 2px #13b5b51a}
 .breed-reference-row:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.breed-reference-title{display:flex;flex-direction:column;gap:2px;line-height:1.2}
+.breed-reference-title b{font-size:15px;font-weight:700;color:var(--ink)}
+.breed-reference-title small{font-size:12px;font-weight:400;color:var(--muted)}
