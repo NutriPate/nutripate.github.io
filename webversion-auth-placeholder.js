@@ -580,17 +580,67 @@
     return true;
   }
 
+  const OTP_REQUEST_TIMEOUT_MS = 45000;
+  const OTP_TIMEOUT_MESSAGE = 'Сервер входа не ответил за 45 секунд. Проверьте соединение и попробуйте ещё раз.';
+  let sendingCode = false;
+
+  function setCodeSending(isSending) {
+    document.querySelectorAll('[data-web-auth="login"], [data-web-auth="signup"]').forEach((button) => {
+      if (isSending) {
+        if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Отправляем…';
+        button.setAttribute('aria-busy', 'true');
+      } else {
+        button.disabled = false;
+        button.textContent = button.dataset.idleLabel || 'Получить код';
+        button.removeAttribute('aria-busy');
+        delete button.dataset.idleLabel;
+      }
+    });
+  }
+
+  async function requestEmailOtp(email, createUser) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), OTP_REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(SUPABASE_URL + '/auth/v1/otp', {
+        method: 'POST',
+        headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, create_user: createUser }),
+        signal: controller.signal,
+      });
+      if (response.ok) return null;
+      let detail = {};
+      try { detail = await response.json(); } catch (_) {}
+      return {
+        code: detail.error_code || detail.code,
+        message: detail.msg || detail.message || detail.error_description || 'Ошибка сервера входа: ' + response.status,
+      };
+    } catch (error) {
+      if (controller.signal.aborted) return { message: OTP_TIMEOUT_MESSAGE };
+      return error;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
   async function sendCode(createUser) {
+    if (sendingCode) return;
     const email = (document.getElementById('webAuthEmail').value || '').trim().toLowerCase();
     const again = Math.ceil(60 - (Date.now() - (window.__codeSentAt || 0)) / 1000);
     if (window.__codeSentAt && again > 0) return note('Вы сможете повторно запросить код через ' + again + ' секунд.', true);
     if (!email.includes('@') || !email.includes('.')) return note('Проверьте адрес почты.', true);
     if (createUser && !signupName()) return;
     note('Отправляем код…');
-    const { error } = await client.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: createUser },
-    });
+    sendingCode = true;
+    setCodeSending(true);
+    let error = null;
+    try { error = await requestEmailOtp(email, createUser); }
+    finally {
+      sendingCode = false;
+      setCodeSending(false);
+    }
     if (error) {
       const lower = String(error.message || error).toLowerCase();
       if (!createUser && (lower.includes('not found') || lower.includes('signup') || lower.includes('signups'))) {
