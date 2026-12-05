@@ -71,10 +71,10 @@
     if (!addButton) return;
     const context = rationContext(addButton.getAttribute('data-add-ration'));
     if (context) {
-      addButton.textContent = 'Заменить второй корм';
+      if (addButton.textContent.trim() !== 'Заменить второй корм') addButton.textContent = 'Заменить второй корм';
       addButton.dataset.rationAction = 'replace-secondary';
     } else if (addButton.dataset.rationAction === 'replace-secondary') {
-      addButton.textContent = 'Добавить вторым кормом';
+      if (addButton.textContent.trim() !== 'Добавить вторым кормом') addButton.textContent = 'Добавить вторым кормом';
       delete addButton.dataset.rationAction;
     }
   }
