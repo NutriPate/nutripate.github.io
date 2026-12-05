@@ -216,8 +216,9 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .app-parity-food .food-detail-hero img{max-height:200px!important}
 .food-brief{margin-top:16px}
 .food-detail-actions{display:flex;flex-direction:column;gap:16px;margin-top:16px}
-.hero-food-open{display:block;margin:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;min-height:0;height:auto;cursor:pointer}
+.hero-food-open{position:relative;z-index:3;display:block;margin:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;min-height:0;height:auto;cursor:pointer;touch-action:manipulation}
 .hero-food-open.pack{display:grid;flex:0 0 82px;width:82px;height:104px}
+.ration-swipe .hero-row{padding-right:40px}
 .store-map-close{width:52px;height:52px;min-width:52px;padding:0;border:0;border-radius:50%!important;background:#D9F3F2;color:#092F32;display:grid;place-items:center;cursor:pointer;flex:0 0 52px}
 .store-map-close svg{width:22px;height:22px;display:block}
 .ration-swipe{position:relative;overflow:hidden;width:100%;touch-action:pan-y;cursor:grab;user-select:none}
