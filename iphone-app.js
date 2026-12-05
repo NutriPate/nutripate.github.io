@@ -383,7 +383,7 @@ function foodNutritionSummary(food){
   if(fat!==null)rows.push(['Жиры',grams(fat)]);
   if(validCarbs)rows.push(['Углеводы',`≈ ${grams(Math.round(carbs*10)/10)}`]);
   if(!rows.length)return '';
-  return `<section class="food-nutrition"><h3>Пищевая ценность на 100 г</h3><div class="food-nutrition-grid">${rows.map(([label,value])=>`<div class="food-nutrition-item"><span>${label}</span><b>${value}</b></div>`).join('')}</div>${validCarbs?'<p class="food-nutrition-note">Углеводы посчитаны по влаге, белку, жиру, золе и клетчатке с этикетки.</p>':''}</section>`;
+  return `<section class="food-nutrition"><h3>Пищевая ценность на 100 г</h3><div class="food-nutrition-grid">${rows.map(([label,value])=>`<div class="food-nutrition-item" style="background:#fff;color:#092F32"><span style="color:#092F32">${label}</span><b style="color:#092F32">${value}</b></div>`).join('')}</div>${validCarbs?'<p class="food-nutrition-note">Углеводы посчитаны по влаге, белку, жиру, золе и клетчатке с этикетки.</p>':''}</section>`;
 }
 const foodDetailsAppParity=foodDetails;foodDetails=function(id){
   const f=foodById(id);if(!f)return;
