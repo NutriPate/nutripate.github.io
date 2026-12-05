@@ -233,6 +233,10 @@
       if (STRICT.has(primary) && (!food.compositionVerified || food.needs_manual_verification)) return;
       if (diags.includes('allergy') && !food.compositionVerified) return;
       if (!young && growth) return;
+      const name = String(food.name || '');
+      const namedSterilised = /стерил|steril|neutered|castrat/i.test(name);
+      const namedSenior = /старше\s*[7-9]|senior|пожил|\b7\s*\+|\b11\s*\+/i.test(name);
+      if (namedSenior && (young || months < 84)) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
@@ -272,10 +276,11 @@
         if (tags.includes('sterilised')) score -= 16;
         if (protein != null && protein < (pet.species === 'cat' ? 32 : 26)) score -= 8;
       } else if (pet.sterilized && !exclusive) {
-        if (tags.includes('sterilised')) { score += 18; reasons.push('формула для стерилизованных: меньше жира'); }
+        if (tags.includes('sterilised') || namedSterilised) { score += 18; reasons.push('формула для стерилизованных'); }
         else if ((wet && fat <= 4.2) || (!wet && fat <= 13)) { score += 6; reasons.push('не слишком жирный после стерилизации'); }
         else if ((!wet && fat >= 17) || (wet && fat >= 7.5)) score -= 10;
-      } else if (tags.includes('sterilised') && !heavy) score -= 12;
+        if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) score -= 14;
+      } else if ((tags.includes('sterilised') || namedSterilised) && !heavy) score -= 12;
       if (medicalFit) {
         score += 18;
         reasons.push('лечебный корм для ' + codes.map(code => DIAG_PLAIN[code] || code).join(', '));
@@ -347,7 +352,13 @@
     }
     const everydayLeft = everyday.filter(row => !takenWeight.has(row.food.id));
     const budgetPool = rest(everydayLeft, best).filter(row => row.segment === 'budget');
-    let budget = addFormMix(pickDiverse(budgetPool, weight.length ? 3 : 4, new Set([...usedWeight, ...companies(best)]), 2, minBudget, false), budgetPool.filter(row => row.score >= minBudget), new Set([...usedWeight, ...companies(best)]), 0.8);
+    const avoidBest = new Set([...usedWeight, ...companies(best)]);
+    let budget = addFormMix(pickDiverse(budgetPool, weight.length ? 3 : 4, avoidBest, 2, minBudget, false), budgetPool.filter(row => row.score >= minBudget), avoidBest, 0.8);
+    if (!budget.length) {
+      const priced = rest(everydayLeft, best).filter(row => row.score >= minBudget && Number(row.food.priceRub) > 0 && Number(row.food.packWeightGrams) > 0)
+        .sort((a, b) => (a.food.priceRub / a.food.packWeightGrams) - (b.food.priceRub / b.food.packWeightGrams));
+      budget = addFormMix(pickDiverse(priced, 4, avoidBest, 2, minBudget, false), priced, avoidBest, 0.8);
+    }
     const goodPool = rest(everydayLeft, best, budget);
     let good = addFormMix(pickDiverse(goodPool, weight.length ? 4 : 6, new Set([...usedWeight, ...companies(best), ...companies(budget)]), 3, minGood, false), goodPool.filter(row => row.score >= minGood), new Set([...usedWeight, ...companies(best), ...companies(budget)]), 0.8);
     if (primary === 'overweight') { best = []; good = []; budget = []; medicalRest = []; }
