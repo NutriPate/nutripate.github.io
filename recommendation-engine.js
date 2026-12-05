@@ -189,12 +189,9 @@
     const taken = new Set(chosen.map(row => row.food.id));
     const floor = Math.min(...chosen.map(row => row.score)) * minRatio;
     const candidates = pool.filter(row => (row.food.form || 'dry') === missing && !taken.has(row.food.id) && !seen.has(row.company) && row.score >= floor);
-    const skips = [new Set(avoid || []), new Set()];
-    for (const skip of skips) {
-      const found = candidates.find(row => !skip.has(row.company));
-      if (found) return chosen.concat(found).sort((a, b) => b.score - a.score);
-    }
-    return chosen;
+    const skip = new Set(avoid || []);
+    const found = candidates.find(row => !skip.has(row.company));
+    return found ? chosen.concat(found).sort((a, b) => b.score - a.score) : chosen;
   };
 
   function match(pet, breed, foods) {
