@@ -253,3 +253,7 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .modal .form label input[type="checkbox"]:focus-visible{outline:3px solid #13b5b566;outline-offset:2px}
 #barcodeFoodMatches{display:grid;gap:10px;margin-top:12px}
 #barcodeFoodMatches>.barcode-food-option{margin:0}
+.pet-form .choice-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}
+.pet-form .choice-chip{display:block!important;width:100%!important;min-width:0!important;font-size:14px!important}
+.pet-form .choice-chip span{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:48px!important;height:48px!important;padding:8px 10px!important;border-radius:16px!important;text-align:center!important;line-height:1.2!important}
+.ration-target-note{margin:-3px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:#f4faf8;color:var(--ink);font-size:12px;line-height:1.4}
