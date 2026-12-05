@@ -1262,4 +1262,46 @@ window.nutripateClearPetPhoto=function(){
   updatePetPhotoVisual();
 };
 
+const petFormWithHealthTileLayout=petForm;
+petForm=function(raw){
+  petFormWithHealthTileLayout(raw);
+  const form=document.querySelector('#modalContent .pet-form');
+  if(!form)return;
+  const grids=[...form.querySelectorAll('.choice-grid')];
+  const applyGrid=grid=>{
+    grid.style.setProperty('display','grid','important');
+    grid.style.setProperty('grid-template-columns','repeat(2,minmax(0,1fr))','important');
+    grid.style.setProperty('gap','8px','important');
+    grid.querySelectorAll('.choice-chip').forEach(label=>{
+      label.style.setProperty('display','block','important');
+      label.style.setProperty('width','100%','important');
+      label.style.setProperty('min-width','0','important');
+      const tile=label.querySelector('span');
+      if(!tile)return;
+      tile.style.setProperty('display','flex','important');
+      tile.style.setProperty('align-items','center','important');
+      tile.style.setProperty('justify-content','center','important');
+      tile.style.setProperty('width','100%','important');
+      tile.style.setProperty('height','48px','important');
+      tile.style.setProperty('min-height','48px','important');
+      tile.style.setProperty('padding','8px 10px','important');
+      tile.style.setProperty('border-radius','16px','important');
+      tile.style.setProperty('text-align','center','important');
+      tile.style.setProperty('line-height','1.2','important');
+    });
+  };
+  grids.forEach(applyGrid);
+  const health=[...form.querySelectorAll('.form-section')].find(section=>section.querySelector('input[name="diagnosis"]'));
+  const allergy=health?.querySelector('input[name="diagnosis"][value="allergy"]');
+  const allergenGrid=health?.querySelectorAll('.choice-grid')[1];
+  if(allergy&&allergenGrid){
+    const syncAllergenGrid=()=>{
+      if(allergy.checked)applyGrid(allergenGrid);
+      else allergenGrid.style.setProperty('display','none','important');
+    };
+    allergy.addEventListener('change',syncAllergenGrid);
+    syncAllergenGrid();
+  }
+};
+
 
