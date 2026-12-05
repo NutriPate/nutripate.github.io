@@ -237,6 +237,7 @@
       const namedSterilised = /стерил|steril|neutered|castrat/i.test(name);
       const namedSenior = /старше\s*[7-9]|senior|пожил|\b7\s*\+|\b11\s*\+/i.test(name);
       if (namedSenior && (young || months < 84)) return;
+      if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
@@ -279,7 +280,6 @@
         if (tags.includes('sterilised') || namedSterilised) { score += 18; reasons.push('формула для стерилизованных'); }
         else if ((wet && fat <= 4.2) || (!wet && fat <= 13)) { score += 6; reasons.push('не слишком жирный после стерилизации'); }
         else if ((!wet && fat >= 17) || (wet && fat >= 7.5)) score -= 10;
-        if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) score -= 14;
       } else if ((tags.includes('sterilised') || namedSterilised) && !heavy) score -= 12;
       if (medicalFit) {
         score += 18;
@@ -328,8 +328,8 @@
     const companies = items => new Set(items.map(row => row.company));
     const rest = (items, ...taken) => { const gone = new Set(); taken.forEach(group => ids(group).forEach(id => gone.add(id))); return items.filter(row => !gone.has(row.food.id)); };
     const top = everyday[0] ? everyday[0].score : 0;
-    const minGood = Math.max(25, Math.round(top * 0.5));
-    const minBudget = Math.max(20, Math.round(top * 0.5));
+    const minGood = Math.max(30, Math.round(top * 0.68));
+    const minBudget = Math.max(28, Math.round(top * 0.62));
     const wantWeight = (primary === 'overweight' || heavy) && !STRICT.has(primary);
     let weight = [];
     if (wantWeight) {
