@@ -938,6 +938,19 @@
     if (action === 'rename') { saveOwnName().catch((error) => note(explain(error), true)); }
   });
 
+  // The auth screen replaces appMain but leaves the bottom navigation visible.
+  // Its normal click handlers are rebound by render(), which is intentionally
+  // skipped while authScreen is active. Keep navigation usable from this screen.
+  document.addEventListener('click', function (event) {
+    const button = event.target.closest('.bottom-nav [data-tab]');
+    if (!button || !state.authScreen) return;
+    event.preventDefault();
+    event.stopPropagation();
+    state.authScreen = null;
+    if (typeof tab !== 'undefined') tab = button.dataset.tab;
+    if (typeof render === 'function') render();
+  });
+
   if (typeof window.saveOwner === 'function' && !window.saveOwner.nutripateName) {
     const previousSaveOwner = window.saveOwner;
     const saveOwnerWithName = function () {

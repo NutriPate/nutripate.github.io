@@ -1355,4 +1355,85 @@ actions=function(name){
   return result;
 };
 
+// Use an in-app confirmation for pet deletion. Native confirm() can be
+// suppressed while the pet editor's modal dialog is open, so the delete button
+// appears to do nothing in some browsers.
+window.deletePetWeb = id => {
+  const pet = state.pets.find(item => String(item.id) === String(id));
+  if (!pet) return;
+  openModal(`<section class="pet-delete-confirm"><h2>Удалить питомца?</h2><p>Профиль «${esc(pet.name || 'Питомец')}», его кормления и записи веса будут удалены.</p><div class="form-actions"><button class="soft-button" type="button" onclick="cancelDeletePetWeb('${esc(id)}')">Отмена</button><button class="danger-button" type="button" onclick="confirmDeletePetWeb('${esc(id)}')">Удалить питомца</button></div></section>`);
+};
+window.cancelDeletePetWeb = id => {
+  const pet = state.pets.find(item => String(item.id) === String(id));
+  if (pet) petForm(pet);
+  else document.getElementById('modal')?.close();
+};
+window.confirmDeletePetWeb = id => {
+  const key = String(id);
+  const pet = state.pets.find(item => String(item.id) === key);
+  if (!pet) return;
+  const stamp = new Date().toISOString();
+  state.petTombstones = Object.assign({}, state.petTombstones, { [key]: stamp });
+  state.removedPetIds = Array.from(new Set([].concat(state.removedPetIds || [], [key])));
+  state.pets = state.pets.filter(item => String(item.id) !== key);
+  state.feedEntries = (state.feedEntries || []).filter(item => String(item.petId) !== key);
+  state.weights = (state.weights || []).filter(item => String(item.petId) !== key);
+  ['selectedFoods', 'foodSetAt', 'ration', 'rationSetAt', 'foodChoiceSource', 'foodChoiceConfirmed', 'stock'].forEach(field => {
+    if (state[field] && typeof state[field] === 'object') delete state[field][key];
+  });
+  if (String(state.activePetId) === key) {
+    state.activePetId = state.pets[0]?.id || null;
+    state.activePetAt = new Date().toISOString();
+  }
+  save();
+  document.getElementById('modal')?.close();
+  toast('Питомец удалён');
+  render();
+  if (typeof window.nutripateSyncNow === 'function') {
+    window.nutripateSyncNow().catch(error => {
+      console.warn('Pet deletion was not synced', error);
+      toast('Питомец удалён на этом устройстве, но синхронизация не прошла. Проверьте интернет.');
+    });
+  }
+};
+
+// Keep allergy choices hidden until the allergy diagnosis is selected. This
+// final wrapper runs after the layout wrappers so their styles cannot unhide it.
+window.togglePetAllergens = input => {
+  const form = document.querySelector('#modalContent .pet-form');
+  const health = input?.closest('.form-section') || [...(form?.querySelectorAll('.form-section') || [])]
+    .find(section => section.querySelector('input[name="diagnosis"]'));
+  const allergy = input || health?.querySelector('input[name="diagnosis"][value="allergy"]');
+  const allergenGrid = health?.querySelectorAll('.choice-grid')[1];
+  const hint = health?.querySelector('.form-hint');
+  if (!allergy || !allergenGrid) return;
+  const visible = allergy.checked;
+  allergenGrid.style.setProperty('display', visible ? 'grid' : 'none', 'important');
+  if (hint) hint.style.setProperty('display', visible ? 'block' : 'none', 'important');
+};
+const syncPetAllergenVisibility = () => window.togglePetAllergens();
+
+const petFormWithAllergyVisibilityFinal = petForm;
+petForm = function(raw) {
+  petFormWithAllergyVisibilityFinal(raw);
+  // Run after all synchronous layout wrappers have finished styling the form.
+  setTimeout(() => {
+    const allergy = document.querySelector('#modalContent .pet-form input[name="diagnosis"][value="allergy"]');
+    if (allergy) allergy.onchange = () => window.togglePetAllergens(allergy);
+    syncPetAllergenVisibility();
+  }, 0);
+};
+document.addEventListener('change', event => {
+  if (event.target?.matches('input[name="diagnosis"]')) syncPetAllergenVisibility();
+}, true);
+if (!window.__petAllergenVisibilityObserver) {
+  window.__petAllergenVisibilityObserver = new MutationObserver(() => {
+    if (document.querySelector('#modalContent .pet-form')) syncPetAllergenVisibility();
+  });
+  window.__petAllergenVisibilityObserver.observe(document.getElementById('modalContent'), {
+    childList: true,
+    subtree: true
+  });
+}
+
 
