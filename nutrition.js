@@ -60,41 +60,18 @@
 
   function derFactor(pet) {
     const months = ageMonths(pet);
-    const weight = weightKg(pet);
     const diags = (pet && pet.diagnoses) || [];
     const activity = (pet && pet.activity) || 'medium';
     const cat = pet && pet.species === 'cat';
     const losing = isLosing(pet);
-    let der;
-    if (cat) {
-      if (months < 4) der = 2.5;
-      else if (months < 8) der = 2;
-      else if (months < 12) der = 1.8;
-      else if (losing) der = 0.8;
-      else if (diags.includes('overweight')) der = 1;
-      else if (pet && pet.sterilized) der = 1.2;
-      else der = 1.4;
-      if (!losing) {
-        if (activity === 'high') der += 0.1;
-        else if (activity === 'very_high') der += 0.2;
-      }
-    } else {
-      if (months < 4) der = 3;
-      else if (months < 12) der = 2;
-      else if (losing) der = 1;
-      else if (diags.includes('overweight')) der = 1.2;
-      else if (pet && pet.sterilized) der = 1.4;
-      else der = 1.6;
-      if (!losing) {
-        if (activity === 'high') der += 0.15;
-        else if (activity === 'very_high') der += 0.3;
-      }
-      if (months >= 12 && weight > 40) der *= 0.95;
-    }
-    if (months >= 12 && !losing && isSenior(pet)) {
-      der *= cat ? (months >= 144 ? 1.05 : 0.95) : 0.9;
-    }
-    return der;
+    if (months < 12) return cat ? (months < 4 ? 2.5 : months < 8 ? 2 : 1.8) : (months < 4 ? 3 : 2);
+    if (losing) return cat ? 0.8 : 1;
+    if (cat) return pet?.sterilized || activity === 'low' || activity === 'medium' || diags.includes('overweight') ? 75 : 100;
+    if (diags.includes('overweight')) return 90;
+    if (activity === 'very_high') return 150;
+    if (activity === 'high') return 125;
+    if (activity === 'low' || pet?.sterilized) return 95;
+    return ageMonths(pet) <= 24 ? 130 : ageMonths(pet) > 84 ? 95 : 110;
   }
 
   function kcalAdjust(pet) {
@@ -109,6 +86,13 @@
     if (isLosing(pet)) {
       const goal = goalWeight(pet) || weight;
       kcal = Math.max(rer(goal) * factor, 0.6 * rer(weight));
+    } else if (pet && pet.species === 'cat' && ageMonths(pet) >= 12) {
+      // FEDIAF 2025: adult indoor/neutered cats start at 75 kcal/kg^0.67;
+      // active adult cats start at 100 kcal/kg^0.67.
+      kcal = factor * Math.pow(weight, 0.67);
+    } else if (pet && pet.species !== 'cat' && ageMonths(pet) >= 12) {
+      // FEDIAF 2025 adult-dog starting values by activity/age, kcal/kg^0.75.
+      kcal = factor * Math.pow(weight, 0.75);
     } else {
       kcal = rer(weight) * factor;
     }
