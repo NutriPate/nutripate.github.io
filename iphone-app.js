@@ -115,7 +115,7 @@ function readNumber(id){const raw=($(id)?.value||'').trim().replace(',','.');ret
 function formError(message){const el=$('petFormError');if(el){el.textContent=message;el.classList.add('show')}else toast(message)}
 window.savePet=id=>{const name=$('petInputName').value.trim();const species=$('petInputSpecies').value;const age=readNumber('petInputAge');const weight=readNumber('petInputWeight');const target=readNumber('petInputTarget');const sex=$('petInputSex').value;const breed=$('petInputBreed').value.trim();const activity=document.querySelector('input[name="activity"]:checked')?.value||'medium';const sterilized=document.querySelector('input[name="sterilized"]:checked')?.value==='yes';const diagnoses=[...document.querySelectorAll('input[name="diagnosis"]:checked')].map(x=>x.value);const allergens=[...document.querySelectorAll('input[name="allergen"]:checked')].map(x=>x.value);if(diagnoses.length>1&&diagnoses.includes('healthy'))diagnoses.splice(diagnoses.indexOf('healthy'),1);if(!diagnoses.length)diagnoses.push('healthy');if(!name)return formError('Укажите имя питомца.');if(!Number.isFinite(weight)||weight<=0||weight>120)return formError('Вес должен быть от 0,1 до 120 кг.');if(!Number.isFinite(age)||age<0||age>360)return formError('Возраст должен быть от 0 до 360 месяцев.');if(target!==null&&(!Number.isFinite(target)||target<=0||target>120))return formError('Проверьте целевой вес.');if(target!==null&&Math.abs(target-weight)>80)return formError('Целевой вес слишком сильно отличается от текущего.');if(!diagnoses.length)return formError('Выберите состояние здоровья.');if(!diagnoses.includes('allergy')&&allergens.length)return formError('Чтобы указать аллерген, отметьте диагноз «Аллергия».');const normalized={name,species,breedId:breed?`custom-${breed.toLowerCase().replace(/[^a-zа-я0-9]+/gi,'-')}`:'',breed,sex,ageMonths:Math.round(age),weight,targetWeight:target,sterilized,activity,diagnoses,allergens};let p=id?state.pets.find(x=>x.id===id):null;if(p)Object.assign(p,normalized);else{p=Object.assign({id:'pet-'+Date.now()},normalized);state.pets.push(p);state.activePetId=p.id;state.activePetAt=new Date().toISOString()}save();$('modal').close();toast('Профиль сохранён');render()}
 function petMenu(){openModal(`<h2>Выбрать питомца</h2><div class="pet-grid">${state.pets.map(p=>`<button class="more-row" onclick="choosePet('${p.id}')"><span><img class="pet-inline-photo" src="${petPhoto(p)}" alt=""> ${esc(p.name)}</span><span>${p.id===state.activePetId?'✓':'›'}</span></button>`).join('')}</div><button class="primary full" style="margin-top:12px" onclick="modal.close()">Закрыть</button>`)}
-window.choosePet=id=>{if(!state.pets.some(p=>String(p.id)===String(id)))return;state.activePetId=id;state.activePetAt=new Date().toISOString();save();$('modal').close();render()};$('petSwitcher').onclick=petMenu;document.addEventListener('DOMContentLoaded',()=>{catalog=fallbackFoods;render();function markPackageForm(list){(list||[]).forEach(f=>{if(f&&f.form!=='wet'&&/влажн|пауч|в соусе|в желе/i.test(f.name||''))f.form='wet'})}fetch('data/nutripate-catalog.json?v=ration-fediaf-20261205-1').then(r=>r.json()).then(data=>{if(Array.isArray(data.foods)&&data.foods.length){catalog=data.foods;markPackageForm(catalog);render()}}).catch(()=>{})});
+window.choosePet=id=>{if(!state.pets.some(p=>String(p.id)===String(id)))return;state.activePetId=id;state.activePetAt=new Date().toISOString();save();$('modal').close();render()};$('petSwitcher').onclick=petMenu;document.addEventListener('DOMContentLoaded',()=>{catalog=fallbackFoods;render();function markPackageForm(list){(list||[]).forEach(f=>{if(f&&f.form!=='wet'&&/влажн|пауч|в соусе|в желе/i.test(f.name||''))f.form='wet'})}fetch('data/nutripate-catalog.json?v=ration-fediaf-api-override-20261205-1').then(r=>r.json()).then(data=>{if(Array.isArray(data.foods)&&data.foods.length){catalog=data.foods;markPackageForm(catalog);render()}}).catch(()=>{})});
 
 
 
@@ -465,6 +465,7 @@ viewFoods=function(){
 // the phone itself and the timeout makes the first screen feel frozen.
 window.NUTRIPATE_API_BASE=window.NUTRIPATE_API_BASE||'';
 let canonicalCalculation=null,canonicalRequestKey='';
+const localEnergyEngineVersion='2026.12.05-fediaf-start-1';
 function canonicalProfileKey(p,selectedId,treats){return JSON.stringify({p,selectedId,treats})}
 function todayTreatKcal(p){return (state.feedEntries||[]).filter(x=>x.petId===p?.id&&x.date===todayKey()&&x.kind==='treat').reduce((s,x)=>s+Number(x.kcal||0),0)}
 async function syncCanonicalEngine(p=activePet()){
@@ -504,11 +505,11 @@ dailyGrams=function(p=activePet(),food=chosenFood()){
   const localValue=arguments.length>1?dailyGramsBeforeCanonical(p,food):rationItems(p).reduce((sum,item)=>sum+item.grams,0);
   const plan=canonicalCalculation?.feeding_plan;
   const remoteValue=Number(plan?.grams_day);
-  if(plan&&arguments.length>1&&food&&!foodEnergy(food).estimated&&food.id===chosenFood()?.id&&plan.food_id===food.id&&Number.isFinite(remoteValue)&&remoteValue>=0&&!state.ration?.[p?.id]?.secondaryId)return remoteValue;
+  if(canonicalCalculation?.engine_version===localEnergyEngineVersion&&plan&&arguments.length>1&&food&&!foodEnergy(food).estimated&&food.id===chosenFood()?.id&&plan.food_id===food.id&&Number.isFinite(remoteValue)&&remoteValue>=0&&!state.ration?.[p?.id]?.secondaryId)return remoteValue;
   return localValue;
 };
 const kcalNeedBeforeCanonical=kcalNeed;
-kcalNeed=function(p=activePet()){const localValue=kcalNeedBeforeCanonical(p),value=Number(canonicalCalculation?.feeding_plan?.kcal_day);return Number.isFinite(value)&&value>0?value:localValue};
+kcalNeed=function(p=activePet()){const localValue=kcalNeedBeforeCanonical(p),value=Number(canonicalCalculation?.feeding_plan?.kcal_day);return canonicalCalculation?.engine_version===localEnergyEngineVersion&&Number.isFinite(value)&&value>0?value:localValue};
 const renderBeforeCanonicalSync=render;
 render=function(){
   renderBeforeCanonicalSync();
