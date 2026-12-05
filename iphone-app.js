@@ -479,12 +479,15 @@ function viewFoodsAppParity(){
   const all=recommendedFoods(p);
   const form=(filters.form==='dry'||filters.form==='wet')?filters.form:((foodFilter==='dry'||foodFilter==='wet')?foodFilter:'all');
   const rows=all.filter(x=>{const f=x.food;const blob=`${f.brand||''} ${f.name||''} ${f.composition||''}`.toLowerCase();if(query&&!blob.includes(query.toLowerCase()))return false;if((filters.fav||foodFilter==='fav')&&!state.favorites.includes(f.id))return false;if(form!=='all'&&f.form!==form)return false;if(filters.grainFree&&!foodIsGrainFree(f))return false;if(filters.sensitive&&!foodIsSensitive(f))return false;if(filters.protein&&!foodMainProtein(f,filters.protein))return false;if(cap){const day=dailyFoodPrice(f,p);if(day==null||day>cap)return false}if(brand&&f.brand!==brand)return false;return true});
-  const sections=[['weight','Для контроля веса','Меньше калорий: вес выше обычного для породы или отмечен лишний вес.'],['medical','Лечебные','Только под указанные особенности и по назначению врача.'],['best','Лучшие','Сильнее всего подходят по породе, белку, энергии и стерилизации. Разные марки.'],['good','Хорошие','Тоже подходят профилю, без повтора тех же компаний.'],['budget','Бюджетные','Доступнее по цене, профиль всё равно учтён.']];
+  const months=Number(p?.ageMonths)||24,young=months<12,senior=months>=84;
+  const bestSub=young?'Корма для роста: белок и энергия под возраст до года.':senior?'Формулы для возраста 7+ и взрослые корма с подходящей энергией.':p?.sterilized?'Сильнее всего подходят по породе, белку, энергии и стерилизации. Разные марки.':'Сильнее всего подходят по породе, белку и энергии. Разные марки.';
+  const intro=young?'Подбор для растущего питомца: порода, вес и возраст.':senior?'Подбор для возраста 7+: порода, вес и активность.':p?.sterilized?'Подбор по породе, весу, возрасту, активности и стерилизации.':'Подбор по породе, весу, возрасту и активности.';
+  const sections=[['weight','Для контроля веса','Меньше калорий: вес выше обычного для породы или отмечен лишний вес.'],['medical','Лечебные','Только под указанные особенности и по назначению врача.'],['best','Лучшие',bestSub],['good','Хорошие','Тоже подходят профилю, без повтора тех же компаний.'],['budget','Бюджетные','Доступнее по цене, профиль всё равно учтён.']];
   const content=sections.map(([key,heading,sub])=>{const group=rows.filter(x=>x.rec?.group===key);return group.length?`<section class="recommendation-section food-parity-section"><h2>${heading}</h2><p class="muted">${sub}</p><div class="food-list">${group.map(x=>foodCard(x.food)).join('')}</div></section>`:''}).join('');
   const filtersOn=(form!=='all'||foodFilter==='fav'||cap||brand||filters.sensitive||filters.grainFree||filters.protein);
   const filtersHtml=`<div class="chips food-parity-tabs"><button type="button" class="chip ${filtersOn?'active':''}" data-action="filters">Фильтры</button></div>`;
   const blocked=all.blocked?`<div class="warning-card card"><h2>Автоматический подбор закрыт</h2><p>${esc((all.errors||[]).join(' '))}</p></div>`:'';
-  return `<div class="food-parity"><div class="screen-title"><p class="eyebrow"></p><h1>Корма для ${species}</h1></div><input class="search" id="foodSearch" value="${esc(query)}" placeholder="Название, бренд или состав">${filtersHtml}<p class="muted food-parity-intro">Подбор по породе, весу, возрасту, активности и стерилизации.</p>${blocked}${content||'<div class="empty">Подходящих вариантов пока нет.</div>'}<p class="muted food-parity-database">В базе ${catalog.length} кормов. В списке — отдельные группы, не вся база подряд.</p><div class="food-parity-footer"><button class="kv" data-action="manual"><span>Своего корма нет в базе</span><span>→</span></button><button class="kv" data-action="compare"><span>Сравнить избранные</span><span>→</span></button></div></div>`
+  return `<div class="food-parity"><div class="screen-title"><p class="eyebrow"></p><h1>Корма для ${species}</h1></div><input class="search" id="foodSearch" value="${esc(query)}" placeholder="Название, бренд или состав">${filtersHtml}<p class="muted food-parity-intro">${intro}</p>${blocked}${content||'<div class="empty">Подходящих вариантов пока нет.</div>'}<p class="muted food-parity-database">В базе ${catalog.length} кормов. В списке — отдельные группы, не вся база подряд.</p><div class="food-parity-footer"><button class="kv" data-action="manual"><span>Своего корма нет в базе</span><span>→</span></button><button class="kv" data-action="compare"><span>Сравнить избранные</span><span>→</span></button></div></div>`
 }
 viewFoods=viewFoodsAppParity;
 
@@ -1513,13 +1516,17 @@ function recommendationBreed(pet){
     const mapped=typeof breedAssetByName!=='undefined'?breedAssetByName[name]:'';
     id=/^(cat|dog)-\d+$/.test(mapped)?mapped:'';
   }
-  const data=id&&typeof breedData==='function'?breedData({id,name}):{};
+  const list=(breedCatalogData&&breedCatalogData[pet?.species==='dog'?'dogs':'cats'])||[];
+  const wanted=String(name).toLowerCase().replace(/ё/g,'е');
+  const byName=list.find(item=>String(item.name||'').toLowerCase().replace(/ё/g,'е')===wanted)||list.find(item=>wanted&&String(item.name||'').toLowerCase().replace(/ё/g,'е').includes(wanted));
+  if(!id&&byName?.id)id=byName.id;
+  const data=byName||(id&&typeof breedData==='function'?breedData({id,name}):{});
   return Object.assign({id:id||data.id||'',name},data||{});
 }
 function recommendationRows(pet){
   if(!pet||typeof window.nutripateMatch!=='function')return recommendedFoodsBeforeEngine(pet);
   const breed=recommendationBreed(pet);
-  const key=[pet.id,pet.species,pet.weight,pet.weightKg,pet.ageMonths,pet.activity,pet.sterilized,breed.id,(pet.diagnoses||[]).join(','),(pet.allergens||[]).join(','),catalog.length,Object.keys(breedCatalogData||{}).length].join('|');
+  const key=[pet.id,pet.species,pet.weight,pet.weightKg,pet.ageMonths,pet.activity,pet.sterilized,pet.pregnant,breed.id,(pet.diagnoses||[]).join(','),(pet.allergens||[]).join(','),catalog.length,Object.keys(breedCatalogData||{}).length].join('|');
   if(recommendationCache&&recommendationKey===key)return recommendationCache;
   const enginePet={species:pet.species,weightKg:Number(pet.weightKg??pet.weight)||0,ageMonths:Number(pet.ageMonths)||24,activity:pet.activity||'medium',sterilized:!!pet.sterilized,diagnoses:pet.diagnoses||[],allergens:pet.allergens||[],pregnant:!!pet.pregnant};
   const result=window.nutripateMatch(enginePet,breed,catalog);

@@ -77,6 +77,7 @@
       const raw = String(tag).trim().toLowerCase();
       if (!raw.startsWith('medical:')) return;
       const code = aliases[raw.slice(8)] || raw.slice(8);
+      if (code === 'allergy' && list(food.tags).map(item => String(item)).includes('healthy') && !food.therapeutic) return;
       if (code && !out.includes(code)) out.push(code);
     });
     (list(food.indication)).forEach(item => {
@@ -149,11 +150,13 @@
     if (kcal == null) return false;
     const tags = asList(food.tags);
     const fat = num(food.fatPer100g) || 99;
+    const sterilised = tags.includes('sterilised') || /стерил|steril|neutered|castrat/i.test(food.name || '');
     if (food.form === 'wet') {
-      if (food.species === 'dog') return kcal <= 100 && fat <= 6;
-      return (tags.includes('sterilised') || fat <= 4) && kcal <= 95;
+      if (food.species === 'dog') return kcal <= 110 && fat <= 8;
+      return kcal <= 100 && (sterilised || fat <= 5);
     }
-    return tags.includes('sterilised') || kcal <= 335;
+    if (food.species === 'dog') return kcal <= 360;
+    return (sterilised && kcal <= 370) || kcal <= 340;
   };
   const companyOf = food => ({ 'Craftia Galena': 'Craftia' }[food.brand] || food.brand || food.id);
   const segmentOf = food => (food.tier === 'mid' || food.tier === 'budget' || !food.tier) ? 'budget' : 'premium';
@@ -211,6 +214,10 @@
     const heavy = looksHeavy(pet, breed);
     const prone = !young && OBESITY.has(breedId) && !heavy;
     const primary = DIAG_PRIORITY.find(code => diags.includes(code)) || diags[0] || null;
+    const growthFoodCount = (foods || []).filter(food => food.species === pet.species && isGrowth(food)).length;
+    const sterilisedFoodCount = (foods || []).filter(food => food.species === pet.species && /стерил|steril|neutered|castrat/i.test(food.name || '')).length;
+    const requireGrowth = young && growthFoodCount >= 6;
+    const requireSterilised = !!pet.sterilized && !young && !pet.pregnant && sterilisedFoodCount >= 8;
     const [targetProtein, targetKcal] = targets(pet, breed, dogSize);
     const results = [];
     (foods || []).forEach(food => {
@@ -223,9 +230,11 @@
       if (STRICT.has(primary) && (!exclusive || !medicalFit)) return;
       if (exclusive && !medicalFit) return;
       if (food.therapeutic) {
-        const stage = String(food.lifeStage || '').toLowerCase();
-        if (young && ['adult', 'senior', 'взрослый', 'пожилой'].includes(stage)) return;
-        if (!young && ['kitten', 'puppy', 'growth', 'котёнок', 'щенок'].includes(stage)) return;
+        const label = String(food.name || '').toLowerCase();
+        const nameYoung = /kitten|puppy|котён|котен|щенок|щенк|котят|щенков|щенят/.test(label);
+        const nameAdult = /adult|senior|взросл|пожил|стерил|steril|старше/.test(label);
+        if (young && !nameYoung && nameAdult) return;
+        if (!young && nameYoung) return;
       }
       if (STRICT.has(primary) && (!food.compositionVerified || food.needs_manual_verification)) return;
       if (diags.includes('allergy') && !food.compositionVerified) return;
@@ -235,7 +244,8 @@
       const namedSenior = /старше\s*[7-9]|senior|пожил|\b7\s*\+|\b11\s*\+/i.test(name);
       if (namedSenior && (young || months < 84)) return;
       if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) return;
-      if (pet.sterilized && !young && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
+      if (requireGrowth && !growth && !exclusive) return;
+      if (requireSterilised && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
@@ -260,7 +270,8 @@
       const kcal = num(food.kcalPer100g);
       if (kcalDry != null) {
         let want = targetKcal;
-        if (pet.sterilized || heavy) want *= 0.9;
+        if (pet.pregnant && !young) want *= 1.15;
+        else if (pet.sterilized || heavy) want *= 0.9;
         else if (prone) want *= 0.97;
         if ((activity === 'high' || activity === 'very_high') && !young) want *= 1.06;
         if (HIGH_METABOLISM.has(breedId) && !young) want *= 1.04;
@@ -272,7 +283,7 @@
       if (young) {
         if (growth) { score += 22; reasons.push('корм для растущего котёнка или щенка'); }
         else score -= 18;
-        if (tags.includes('sterilised')) score -= 16;
+        if (tags.includes('sterilised') || namedSterilised) score -= 16;
         if (protein != null && protein < (pet.species === 'cat' ? 32 : 26)) score -= 8;
       } else if (pet.sterilized && !exclusive) {
         if (tags.includes('sterilised') || namedSterilised) { score += 18; reasons.push('формула для стерилизованных'); }
@@ -285,7 +296,8 @@
         const ranks = codes.filter(code => diags.includes(code) && DIAG_PRIORITY.includes(code)).map(code => DIAG_PRIORITY.indexOf(code));
         if (ranks.length) score += Math.max(0, 28 - Math.min(...ranks) * 10);
       }
-      if (tags.includes('medical:allergy') && !diags.includes('allergy')) score -= 24;
+      if (!young && months >= 84 && namedSenior) { score += 16; reasons.unshift('формула для возраста 7+'); }
+      if (tags.includes('medical:allergy') && !diags.includes('allergy') && !(tags.includes('healthy') && !food.therapeutic)) score -= 24;
       if (allergens.length) {
         if (looksHypo(food) || (food.grainFree && allergens.includes('grain'))) { score += 16; reasons.push('без заявленного аллергена'); }
         else reasons.push('в составе нет заявленного аллергена');
@@ -360,6 +372,8 @@
     const goodPool = rest(everydayLeft, best, budget);
     let good = addFormMix(pickDiverse(goodPool, weight.length ? 4 : 6, new Set([...usedWeight, ...companies(best), ...companies(budget)]), 3, minGood, false), goodPool.filter(row => row.score >= minGood), new Set([...usedWeight, ...companies(best), ...companies(budget)]), 0.8);
     if (primary === 'overweight') { best = []; good = []; budget = []; medicalRest = []; }
+    const shown = best.length + good.length + budget.length + weight.length + medicalRest.length;
+    if (!shown && results.length && !STRICT.has(primary)) best = pickDiverse(everyday.length ? everyday : results, 4, new Set(), 2, 0, false);
     const blocked = STRICT.has(primary) && !medical.length;
     return { best, good, budget, medical: medicalRest, weight, blocked, errors: blocked ? [`В базе нет подтверждённой диеты для ${DIAG_PLAIN[primary] || primary}. Обычные корма скрыты.`] : [], all: results };
   }
