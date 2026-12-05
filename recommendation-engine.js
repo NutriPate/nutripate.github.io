@@ -158,6 +158,20 @@
     if (food.species === 'dog') return kcal <= 360;
     return (sterilised && kcal <= 370) || kcal <= 340;
   };
+  const namedDogSize = name => {
+    const text = String(name || '').toLowerCase();
+    if (/всех пород|all breeds/.test(text)) return 'any';
+    if (/мини|мелк\w*(?:\s+\w+){0,2}\s+пород|\bmini\b|\bsmall\b/.test(text)) return 'mini';
+    if (/средн\w*(?:\s+\w+){0,2}\s+пород|\bmedium\b/.test(text)) return 'medium';
+    if (/гигант|\bgiant\b/.test(text)) return 'giant';
+    if (/крупн\w*(?:\s+\w+){0,2}\s+пород|\bmaxi\b|\blarge\b/.test(text)) return 'large';
+    return 'any';
+  };
+  const dogSizeGap = (petSize, foodSize) => {
+    const rank = { mini: 1, small: 1, medium: 2, large: 3, giant: 4 };
+    if (!petSize || !foodSize || foodSize === 'any') return 0;
+    return Math.abs((rank[petSize] || 2) - (rank[foodSize] || 2));
+  };
   const companyOf = food => ({ 'Craftia Galena': 'Craftia' }[food.brand] || food.brand || food.id);
   const segmentOf = food => (food.tier === 'mid' || food.tier === 'budget' || !food.tier) ? 'budget' : 'premium';
   const pickDiverse = (items, n, used, floor, minScore, allowRepeat) => {
@@ -246,6 +260,8 @@
       if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) return;
       if (requireGrowth && !growth && !exclusive) return;
       if (requireSterilised && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
+      const foodDogSize = namedDogSize(name);
+      if (pet.species === 'dog' && dogSizeGap(dogSize, foodDogSize) >= 2) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
@@ -255,6 +271,11 @@
       if (breedId && asList(food.breedIds).includes(breedId)) score += 8;
       const foodSize = food.size || 'any';
       if (wet) { score += 4; reasons.push('влажный корм даёт воду и привычный вкус'); }
+      else if (pet.species === 'dog' && dogSize && foodDogSize !== 'any') {
+        const gap = dogSizeGap(dogSize, foodDogSize);
+        if (gap === 0) { score += 16; reasons.push('размер корма совпадает с размером собаки'); }
+        else if (gap === 1) score += 4;
+      }
       else if (pet.species === 'dog' && dogSize) {
         if (foodSize === dogSize) { score += heavy ? 10 : 18; reasons.push(KIBBLE[foodSize] || 'размер гранул подходит'); }
         else if ((SIZE_COMPAT[dogSize] || ['any']).includes(foodSize)) { score += 8; if (foodSize !== 'any') reasons.push('размер гранул подойдёт при этом весе'); }
@@ -372,6 +393,8 @@
     const goodPool = rest(everydayLeft, best, budget);
     let good = addFormMix(pickDiverse(goodPool, weight.length ? 4 : 6, new Set([...usedWeight, ...companies(best), ...companies(budget)]), 3, minGood, false), goodPool.filter(row => row.score >= minGood), new Set([...usedWeight, ...companies(best), ...companies(budget)]), 0.8);
     if (primary === 'overweight') { best = []; good = []; budget = []; medicalRest = []; }
+    const usedCompanies = new Set([...companies(best), ...companies(good), ...companies(budget), ...companies(weight)]);
+    medicalRest = medicalRest.filter(row => !usedCompanies.has(row.company));
     const shown = best.length + good.length + budget.length + weight.length + medicalRest.length;
     if (!shown && results.length && !STRICT.has(primary)) best = pickDiverse(everyday.length ? everyday : results, 4, new Set(), 2, 0, false);
     const blocked = STRICT.has(primary) && !medical.length;
