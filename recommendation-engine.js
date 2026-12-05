@@ -72,22 +72,24 @@
   const medCodes = food => {
     const aliases = { renal: 'ckd', kidney: 'ckd', hepatic: 'liver', gastrointestinal: 'gi', urinary: 'urolithiasis', struvite: 'urolithiasis', obesity: 'overweight', weight: 'overweight', joint: 'joints', joints: 'joints', allergy: 'allergy', diabetes: 'diabetes', heart: 'heart' };
     const out = [];
-    (food.tags || []).forEach(tag => {
+    const list = value => Array.isArray(value) ? value : (value == null || value === '' ? [] : [value]);
+    (list(food.tags)).forEach(tag => {
       const raw = String(tag).trim().toLowerCase();
       if (!raw.startsWith('medical:')) return;
       const code = aliases[raw.slice(8)] || raw.slice(8);
       if (code && !out.includes(code)) out.push(code);
     });
-    (food.indication || []).forEach(item => {
+    (list(food.indication)).forEach(item => {
       const code = aliases[String(item).trim().toLowerCase()] || String(item).trim().toLowerCase();
       if (DIAG_PRIORITY.includes(code) && !out.includes(code)) out.push(code);
     });
     return out;
   };
+  const asList = value => Array.isArray(value) ? value : (value == null || value === '' ? [] : [value]);
   const isGrowth = food => {
     const name = String(food.name || '').toLowerCase();
-    const tags = food.tags || [];
-    return tags.includes('kitten') || tags.includes('puppy') || /kitten|puppy|котён|котен|щенок|щенк/.test(name);
+    const tags = asList(food.tags);
+    return tags.includes('kitten') || tags.includes('puppy') || /kitten|puppy|котён|котен|щенок|щенк|котят|щенков|щенят/.test(name);
   };
   const asFed = (food, key) => {
     const value = num(food[key]);
@@ -107,7 +109,7 @@
     const text = hay(food).replace(/без\s+[^.]*/g, ' ');
     return words.some(word => text.includes(word));
   };
-  const looksHypo = food => /гипоаллерген|hypoallergenic|sensitive|гидролизат|монобелок/.test(hay(food)) || (food.tags || []).includes('medical:allergy');
+  const looksHypo = food => /гипоаллерген|hypoallergenic|sensitive|гидролизат|монобелок/.test(hay(food)) || asList(food.tags).includes('medical:allergy');
   const targets = (pet, breed, size) => {
     const months = ageMonths(pet);
     if (months < 12) {
@@ -145,7 +147,7 @@
     if (medCodes(food).includes('overweight')) return true;
     const kcal = num(food.kcalPer100g);
     if (kcal == null) return false;
-    const tags = food.tags || [];
+    const tags = asList(food.tags);
     const fat = num(food.fatPer100g) || 99;
     if (food.form === 'wet') {
       if (food.species === 'dog') return kcal <= 100 && fat <= 6;
@@ -216,7 +218,7 @@
     const results = [];
     (foods || []).forEach(food => {
       if (food.species !== pet.species) return;
-      const tags = food.tags || [];
+      const tags = asList(food.tags);
       const codes = medCodes(food);
       const medicalFit = codes.some(code => diags.includes(code));
       const exclusive = codes.length > 0 && (food.therapeutic || !tags.includes('healthy'));
@@ -237,7 +239,7 @@
       let score = 8;
       const reasons = [];
       const wet = food.form === 'wet';
-      if (breedId && (food.breedIds || []).includes(breedId)) score += 8;
+      if (breedId && asList(food.breedIds).includes(breedId)) score += 8;
       const foodSize = food.size || 'any';
       if (wet) { score += 4; reasons.push('влажный корм даёт воду и привычный вкус'); }
       else if (pet.species === 'dog' && dogSize) {
