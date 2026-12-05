@@ -261,7 +261,7 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .food-nutrition{margin:16px 0;padding:16px;border:0;border-radius:16px;background:#D9F3F2;color:#092F32}
 .food-nutrition h3{margin:0 0 12px;color:#092F32;font-size:17px;font-weight:700}
 .food-nutrition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.food-nutrition-item{display:flex;flex-direction:column;gap:2px;min-width:0;padding:11px 12px;border:0;border-radius:12px;background:#B8E9E8}
+.food-nutrition-item{display:flex;flex-direction:column;gap:2px;min-width:0;padding:11px 12px;border:0;border-radius:12px;background:#fff}
 .food-nutrition-item span{color:#092F32;font-size:13px}
 .food-nutrition-item b{color:#092F32;font-size:16px;font-weight:700}
 .food-nutrition-note{margin:10px 0 0;color:#092F32;font-size:12px;line-height:1.45}
