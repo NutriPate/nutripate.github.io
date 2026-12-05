@@ -66,7 +66,12 @@
     const losing = isLosing(pet);
     if (months < 12) return cat ? (months < 4 ? 2.5 : months < 8 ? 2 : 1.8) : (months < 4 ? 3 : 2);
     if (losing) return cat ? 0.8 : 1;
-    if (cat) return pet?.sterilized || activity === 'low' || activity === 'medium' || diags.includes('overweight') ? 75 : 100;
+    // FEDIAF 2025 table VII-9: neutered and/or indoor cats average 75 kcal/kg^0.67
+    // (about 190 kcal, ~50 g dry or ~3 pouches of wet food for a 4 kg cat).
+    // 100 kcal/kg^0.67 is the NRC figure for a lean outdoor cat. On a 66 kcal/100 g
+    // pouch that is 380 g — about 4.5 pouches — which is too much for a house cat.
+    // Only an intact cat marked "very high" activity steps up, and only to 85.
+    if (cat) return activity === 'very_high' && !pet?.sterilized && !diags.includes('overweight') ? 85 : 75;
     if (diags.includes('overweight')) return 90;
     if (activity === 'very_high') return 150;
     if (activity === 'high') return 125;
@@ -87,8 +92,8 @@
       const goal = goalWeight(pet) || weight;
       kcal = Math.max(rer(goal) * factor, 0.6 * rer(weight));
     } else if (pet && pet.species === 'cat' && ageMonths(pet) >= 12) {
-      // FEDIAF 2025: adult indoor/neutered cats start at 75 kcal/kg^0.67;
-      // active adult cats start at 100 kcal/kg^0.67.
+      // FEDIAF 2025: adult house cats use 75 kcal/kg^0.67.
+      // An intact cat with very high activity uses 85.
       kcal = factor * Math.pow(weight, 0.67);
     } else if (pet && pet.species !== 'cat' && ageMonths(pet) >= 12) {
       // FEDIAF 2025 adult-dog starting values by activity/age, kcal/kg^0.75.
