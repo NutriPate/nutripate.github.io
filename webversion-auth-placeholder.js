@@ -5,8 +5,10 @@
 
   if (!window.supabase || typeof window.supabase.createClient !== 'function') return;
 
-  const AUTH_TIMEOUT_MS = 20000;
-  const timeoutMessage = 'Сервер входа не ответил за 20 секунд. Проверьте соединение и попробуйте ещё раз.';
+  // Supabase email OTP can take several seconds when its mail provider is slow.
+  // Keep the UI responsive while allowing enough time for the request to finish.
+  const AUTH_TIMEOUT_MS = 45000;
+  const timeoutMessage = 'Сервер входа не ответил за 45 секунд. Проверьте соединение и попробуйте ещё раз.';
   async function boundedFetch(url, options = {}) {
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -789,6 +791,21 @@
   }
 
   let sendingCode = false;
+  function setCodeSending(isSending) {
+    document.querySelectorAll('[data-web-auth="login"], [data-web-auth="signup"]').forEach((button) => {
+      if (isSending) {
+        if (!button.dataset.idleLabel) button.dataset.idleLabel = button.textContent;
+        button.disabled = true;
+        button.textContent = 'Отправляем…';
+        button.setAttribute('aria-busy', 'true');
+      } else {
+        button.disabled = false;
+        button.textContent = button.dataset.idleLabel || 'Получить код';
+        button.removeAttribute('aria-busy');
+        delete button.dataset.idleLabel;
+      }
+    });
+  }
   async function sendCode(createUser) {
     if (sendingCode) return;
     const email = (document.getElementById('webAuthEmail').value || '').trim().toLowerCase();
@@ -799,6 +816,7 @@
     if (createUser && !signupConsent()) return;
     note('Отправляем код…');
     sendingCode = true;
+    setCodeSending(true);
     let error = null;
     try {
       // Email OTP does not require the SDK session/refresh lock. Send it
@@ -819,7 +837,10 @@
         error = { code: detail.error_code || detail.code, message: detail.msg || detail.message || detail.error_description || 'Ошибка сервера входа: ' + response.status };
       }
     } catch (failure) { error = failure; }
-    finally { sendingCode = false; }
+    finally {
+      sendingCode = false;
+      setCodeSending(false);
+    }
     if (error) {
       const lower = String(error.message || error).toLowerCase();
       if (!createUser && (lower.includes('not found') || lower.includes('signup') || lower.includes('signups'))) {
