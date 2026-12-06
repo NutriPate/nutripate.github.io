@@ -162,7 +162,7 @@ h1,h2,h3,h4,p,small,span,li,a{overflow-wrap:normal!important;word-break:normal!i
 .filter-sheet{color:#092f32;font-size:13px}
 body .filter-sheet h2{margin:0 0 12px!important;color:#092f32!important;font-size:18px!important;font-weight:700!important;line-height:1.2!important}
 .modal .filter-sheet .filter-segment button,.modal .filter-sheet .filter-pill{font-size:13px!important;font-weight:600!important;min-height:0!important;padding:5px 10px!important}
-.filter-back{display:grid;place-items:center;width:44px;height:44px;margin:0 0 4px;border:0;background:transparent;color:#092f32;font-size:34px;line-height:1;padding:0;cursor:pointer}
+.filter-back{display:grid!important;place-items:center;width:44px!important;height:44px!important;margin:0 0 4px;border:0;background:transparent;color:#092f32;font-size:34px!important;line-height:1!important;padding:0!important;cursor:pointer}
 .filter-row,.filter-pills{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .filter-label{margin:10px 0 6px;color:#092f32;font-size:13px}
 .filter-segment{display:flex;overflow:hidden;border:1px solid #13b5b5;border-radius:999px;background:#fff}
