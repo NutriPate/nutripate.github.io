@@ -17,7 +17,7 @@
     return [...diagnoses, ...allergies].join(', ') || 'Не указаны';
   };
   window.viewPets = function () {
-    const p = typeof window.activePet === 'function' ? window.activePet() : null;
+    const p = typeof activePet === 'function' ? activePet() : null;
     if (!p) return originalViewPets();
     const rows = typeof window.mealRows === 'function' ? window.mealRows() : [];
     const logged = typeof window.loggedToday === 'function' ? window.loggedToday() : [];
