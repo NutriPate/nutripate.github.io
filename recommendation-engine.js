@@ -107,8 +107,13 @@
   };
   const containsAllergen = (food, code) => {
     const words = ALLERGENS[code] || [];
-    const text = hay(food).replace(/без\s+[^.]*/g, ' ');
-    return words.some(word => text.includes(word));
+    const name = String(food.name || '').toLowerCase();
+    if (words.some(word => name.includes(word))) return true;
+    const composition = String(food.composition || '').toLowerCase()
+      .replace(/без\s+[^.]*/g, ' ')
+      .replace(/(кури[а-яё]*|говяж[а-яё]*|баран[а-яё]*|ягн[а-яё]*|инде[а-яё]*|утин[а-яё]*|утк[а-яё]*|рыб[а-яё]*)\s+жир/g, ' ')
+      .replace(/жир\s+(кури[а-яё]*|говяж[а-яё]*|баран[а-яё]*|ягн[а-яё]*|инде[а-яё]*|ут[а-яё]*|рыб[а-яё]*)/g, ' ');
+    return words.some(word => composition.includes(word));
   };
   const looksHypo = food => /гипоаллерген|hypoallergenic|sensitive|гидролизат|монобелок/.test(hay(food)) || asList(food.tags).includes('medical:allergy');
   const targets = (pet, breed, size) => {
@@ -235,7 +240,10 @@
     const requireGrowth = young && growthFoodCount >= 6;
     const requireSterilised = !!pet.sterilized && !young && !pet.pregnant && sterilisedFoodCount >= 8;
     const [targetProtein, targetKcal] = targets(pet, breed, dogSize);
-    const results = [];
+    let relax = false;
+    let results = [];
+    const scoreFoods = () => {
+    results = [];
     (foods || []).forEach(food => {
       if (food.species !== pet.species) return;
       const tags = asList(food.tags);
@@ -253,7 +261,7 @@
         if (!young && nameYoung) return;
       }
       if (STRICT.has(primary) && (!food.compositionVerified || food.needs_manual_verification)) return;
-      if (diags.includes('allergy') && !food.compositionVerified) return;
+      if (!relax && diags.includes('allergy') && !food.compositionVerified) return;
       if (!young && growth) return;
       const name = String(food.name || '');
       const namedSterilised = /стерил|steril|neutered|castrat/i.test(name);
@@ -261,13 +269,15 @@
       if (namedSenior && (young || months < 84)) return;
       if (!heavy && /satiety|для контроля веса|снижени[ея] веса/i.test(name)) return;
       if (requireGrowth && !growth && !exclusive) return;
-      if (requireSterilised && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
+      if (!relax && requireSterilised && !exclusive && !namedSterilised && !tags.includes('sterilised')) return;
       const foodDogSize = namedDogSize(name);
-      if (pet.species === 'dog' && dogSizeGap(dogSize, foodDogSize) >= 2) return;
+      const sizeGap = pet.species === 'dog' ? dogSizeGap(dogSize, foodDogSize) : 0;
+      if (sizeGap >= (relax ? 3 : 2)) return;
       if (allergens.some(code => containsAllergen(food, code))) return;
       const protein = asFed(food, 'proteinPer100g');
       if (!exclusive && !everydayOk(primary, food, protein, pet.species)) return;
       let score = 8;
+      if (relax && sizeGap === 2) score -= 18;
       const reasons = [];
       const wet = food.form === 'wet';
       if (breedId && asList(food.breedIds).includes(breedId)) score += 8;
@@ -354,6 +364,9 @@
       const why = DIAG_WHY[primary] && exclusive ? `Рекомендован, потому что это ${DIAG_WHY[primary]}.` : `Рекомендован по профилю: ${reasons.slice(0, 3).join('; ') || 'подходит по виду, возрасту и составу'}.`;
       results.push({ food, score: percent, reasons: reasons.slice(0, 4), explanation: why, company: companyOf(food), segment: segmentOf(food), isMedical: medicalFit && exclusive });
     });
+    };
+    scoreFoods();
+    if (!strict.length && results.length < 4) { relax = true; scoreFoods(); }
     results.sort((a, b) => b.score - a.score);
     const medical = results.filter(row => row.isMedical);
     const everyday = results.filter(row => !row.isMedical);
@@ -400,7 +413,11 @@
     const shown = best.length + good.length + budget.length + weight.length + medicalRest.length;
     if (!shown && results.length && !STRICT.has(primary)) best = pickDiverse(everyday.length ? everyday : results, 4, new Set(), 2, 0, false);
     const blocked = STRICT.has(primary) && !medical.length;
-    return { best, good, budget, medical: medicalRest, weight, blocked, errors: blocked ? [`В базе нет подтверждённой диеты для ${DIAG_PLAIN[primary] || primary}. Обычные корма скрыты.`] : [], all: results };
+    const range = adultRange(breed);
+    const kg = weightKg(pet);
+    const oddWeight = !strict.length && range && months >= 12 && kg > 0 && (kg < range[0] * 0.65 || kg > range[1] * 1.4);
+    const note = oddWeight ? 'Вес сильно отличается от обычного для этой породы. Список всё равно собран по виду, возрасту и разрешённым продуктам.' : '';
+    return { best, good, budget, medical: medicalRest, weight, blocked, note, errors: blocked ? [`В базе нет подтверждённой диеты для ${DIAG_PLAIN[primary] || primary}. Обычные корма скрыты.`] : [], all: results };
   }
   window.nutripateMatch = match;
   window.nutripateTypicalRange = typicalRange;

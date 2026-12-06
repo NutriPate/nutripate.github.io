@@ -43,11 +43,18 @@
         <button class="pets-info-row" type="button" data-edit-pet="${escText(p.id)}"><span>Здоровье и аллергии</span><strong>${escText(petValue(p))} <b>›</b></strong></button>
       </div>
       <section class="pets-ration-card"><h3>Рацион ${species}</h3><p>${escText(grams)} г / день · 3 кормления</p><p>${escText(rationName)}</p></section>
-      <section class="pets-report-card"><h3>История питомца в одном отчёте</h3><p>График веса, рацион и ваши записи. Отчёт можно сохранить и отправить ветеринару.</p><button class="primary" data-action="report">Скачать отчёт</button></section>
+      <section class="pets-report-card"><h3>История питомца в одном отчёте</h3><p>График веса, рацион и ваши записи. Отчёт можно сохранить и отправить ветеринару.</p><button class="soft-button pets-example-report" type="button" data-action="report-example">Показать пример отчета для ветеринара</button><button class="primary" data-action="report">Скачать отчёт</button></section>
       <button class="more-row" data-action="reminders"><span>Напоминания</span><span>${state.reminders && state.reminders.enabled ? 'Настроены' : 'Настроить'} ›</span></button>
       <button class="pets-add" data-action="add-pet">+ Добавить питомца</button>
       <p class="muted pets-disclaimer">Расчёт — ориентир. При болезни рацион согласовывают с ветеринаром.</p>
     </div>`;
   };
+  document.addEventListener('click', event => {
+    const button = event.target.closest && event.target.closest('[data-action="report-example"]');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.open('/assets/luna-example-report.pdf', '_blank', 'noopener');
+  }, true);
   document.addEventListener('DOMContentLoaded', () => { if (typeof window.render === 'function') window.render(); });
 }());
