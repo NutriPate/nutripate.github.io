@@ -31,11 +31,10 @@
     const sterilized = p.sterilized ? 'да' : 'нет';
     const rationName = food ? `${food.brand} ${food.name}` : 'Корм не выбран';
     return `<div class="pets-parity">
-      <button class="pets-meal-bar" data-tab-go="today"><span>${escText(mealName)} порция · ${escText(next.grams)} г · ${escText(next.time)}</span><b>Открыть</b></button>
       <div class="pets-parity-title"><h1>Моя ${escText(p.name || 'питомец')}</h1></div>
       <section class="pets-hero-card">
         <div><h2>${escText(p.name || 'Питомец')}</h2><p>${p.species === 'dog' ? 'Собака' : 'Кошка'} · ${yearsLabel(p.ageMonths)}</p><p>${escText(breed)}</p><button class="soft-button" data-edit-pet="${escText(p.id)}">Редактировать</button></div>
-        <img class="pets-hero-photo" src="${escText(typeof window.petPhoto === 'function' ? window.petPhoto(p) : '')}" alt="${escText(p.name || 'Питомец')}">
+        <img class="pets-hero-photo" src="${escText(typeof petPhoto === 'function' ? petPhoto(p) : '')}" alt="${escText(p.name || 'Питомец')}">
       </section>
       <div class="pets-info-list">
         <button class="pets-info-row" type="button" data-edit-pet="${escText(p.id)}"><span>Пол · стерилизация</span><strong>${sex} · ${sterilized} <b>›</b></strong></button>

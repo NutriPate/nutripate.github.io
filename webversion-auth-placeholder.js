@@ -442,7 +442,10 @@
     const pets = [...byId.values()].map(alignBreed);
     const petIds = new Set(pets.map((pet) => pet.id));
     const owner = Object.assign({ name: '', email: '', privacyConsent: false }, remote.owner || {}, isolated ? {} : (local.owner || {}));
-    if (!(local.owner && local.owner.name) && remote.owner && remote.owner.name) owner.name = remote.owner.name;
+    const localOwnerAt = String(local.ownerUpdatedAt || '');
+    const remoteOwnerAt = String(remote.ownerUpdatedAt || '');
+    if (local.owner && local.owner.name && localOwnerAt && localOwnerAt >= remoteOwnerAt) owner.name = local.owner.name;
+    else if (!(owner.name) && remote.owner && remote.owner.name) owner.name = remote.owner.name;
     if (email) owner.email = email;
     // Cached state flags can leak across accounts; only the authenticated
     // subscriptions lookup is allowed to grant PRO.
@@ -582,6 +585,7 @@
       activePetAt: isolated ? remoteActiveAt : laterStamp(localActiveAt, remoteActiveAt),
       onboardingDone: pets.length > 0,
       owner,
+      ownerUpdatedAt: localOwnerAt >= remoteOwnerAt ? localOwnerAt : remoteOwnerAt,
       selectedFoods,
       foodSetAt,
       foodClearedAt,
@@ -919,6 +923,7 @@
       if (!session) return fail('Сначала войдите, чтобы имя сохранилось в аккаунте.');
       if (typeof state !== 'undefined') {
         state.owner = Object.assign({}, state.owner, { name, email: accountEmail || (state.owner && state.owner.email) || '' });
+        state.ownerUpdatedAt = new Date().toISOString();
         if (typeof save === 'function') save();
       }
       if (typeof render === 'function') render();

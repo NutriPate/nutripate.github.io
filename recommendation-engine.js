@@ -413,11 +413,7 @@
     const shown = best.length + good.length + budget.length + weight.length + medicalRest.length;
     if (!shown && results.length && !STRICT.has(primary)) best = pickDiverse(everyday.length ? everyday : results, 4, new Set(), 2, 0, false);
     const blocked = STRICT.has(primary) && !medical.length;
-    const range = adultRange(breed);
-    const kg = weightKg(pet);
-    const oddWeight = !strict.length && range && months >= 12 && kg > 0 && (kg < range[0] * 0.65 || kg > range[1] * 1.4);
-    const note = oddWeight ? 'Вес сильно отличается от обычного для этой породы. Список всё равно собран по виду, возрасту и разрешённым продуктам.' : '';
-    return { best, good, budget, medical: medicalRest, weight, blocked, note, errors: blocked ? [`В базе нет подтверждённой диеты для ${DIAG_PLAIN[primary] || primary}. Обычные корма скрыты.`] : [], all: results };
+    return { best, good, budget, medical: medicalRest, weight, blocked, note: '', errors: blocked ? [`В базе нет подтверждённой диеты для ${DIAG_PLAIN[primary] || primary}. Обычные корма скрыты.`] : [], all: results };
   }
   window.nutripateMatch = match;
   window.nutripateTypicalRange = typicalRange;
