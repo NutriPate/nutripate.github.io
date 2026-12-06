@@ -32,7 +32,10 @@
       ctx.beginPath(); ctx.roundRect(70, y, 1060, h, 22); ctx.fill(); ctx.stroke();
     };
     const page = () => { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); text('NutriPate', 80, 70, 34, '#07383a', true); };
+    let drawn = false;
     const draw = photo => {
+      if (drawn) return;
+      drawn = true;
       page();
       text('Отчёт для ветеринара', 80, 150, 54); text(`${p.name || 'Питомец'} - питание и изменения состояния`, 80, 220, 28, '#53716f');
       box(300, 470, true); text('01 ПАСПОРТ ПИТОМЦА', 95, 340, 20, '#53716f');
@@ -54,11 +57,69 @@
       weights.forEach((r, i) => { const x = gx + (weights.length < 2 ? gw / 2 : i / (weights.length - 1) * gw), y = gy + (high - Number(r.kg)) / (high - low) * gh; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); });
       text(weights.length + ' измерений', 95, 1285, 19, '#53716f'); text(`Период: ${weights[0]?.date || '—'} - ${weights.at(-1)?.date || '—'}`, 95, 1320, 19, '#53716f'); text('Записи веса', 95, 1380, 26, '#07383a', true); weights.slice(-4).forEach((r, i) => text(`${r.date} — ${r.kg} кг`, 95, 1425 + i * 42, 21));
       const doc = new Pdf({ unit: 'pt', format: 'a4' }); doc.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 595, 842);
-      canvas.width = W * 2; canvas.height = H * 2; ctx.scale(2, 2); page(); text('03 ИСТОРИЯ ПИТАНИЯ', 80, 130, 24, '#53716f'); text('Рационы и кормления', 80, 185, 40);
-      let y = 260; if (feeds.length) feeds.forEach(r => { box(y, 100); text(r.date || 'Дата не указана', 105, y + 22, 20, '#53716f'); text(`${r.foodName || 'Корм'} · ${r.grams || 0} г`, 105, y + 60, 25, '#07383a', true); y += 125; }); else text('Записей кормлений пока нет.', 105, y, 24, '#53716f');
-      box(y + 30, 210); text('04 АЛЛЕРГИИ И ИЗМЕНЕНИЯ СОСТОЯНИЯ', 95, y + 65, 20, '#53716f'); text(`Аллергии: ${ru(p.allergens || 'не указаны')}`, 95, y + 115, 24); text(notes.length ? notes.map(x => ru(x.text || x.name || 'Наблюдение')).join(' | ') : 'Наблюдений владельца пока нет.', 95, y + 160, 21);
-      box(y + 280, 210, true); text('05 ИТОГОВАЯ СВОДКА', 95, y + 315, 20, '#53716f'); text(`Текущий вес: ${last.toFixed(1).replace('.', ',')} кг`, 95, y + 365, 26); text(`Кормлений: ${feeds.length} · записей веса: ${weights.length}`, 95, y + 410, 24); text('Отчёт содержит только внесённые данные.', 95, y + 465, 19, '#53716f');
-      doc.addPage(); doc.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 595, 842); doc.save(`nutripate-vet-report-${p.name || 'pet'}.pdf`); toast('PDF-отчёт скачан');
+      const fresh = () => { canvas.width = W * 2; canvas.height = H * 2; ctx.setTransform(2, 0, 0, 2, 0, 0); page(); };
+      const ship = () => { doc.addPage(); doc.addImage(canvas.toDataURL('image/jpeg', .95), 'JPEG', 0, 0, 595, 842); };
+      const wrap = (value, max, size, bold) => {
+        ctx.font = `${bold ? '700 ' : '400 '}${size}px Montserrat`;
+        const pieces = [];
+        String(value || '').split(/\s+/).filter(Boolean).forEach(word => {
+          if (ctx.measureText(word).width <= max) { pieces.push(word); return; }
+          let part = '';
+          for (const ch of word) {
+            if (ctx.measureText(part + ch).width > max && part) { pieces.push(part); part = ch; }
+            else part += ch;
+          }
+          if (part) pieces.push(part);
+        });
+        const lines = [];
+        let line = '';
+        pieces.forEach(word => {
+          const next = line ? `${line} ${word}` : word;
+          if (ctx.measureText(next).width > max && line) { lines.push(line); line = word; }
+          else line = next;
+        });
+        if (line) lines.push(line);
+        return lines.length ? lines : [''];
+      };
+      const write = (lines, x, y, size, color, bold) => lines.forEach((line, i) => text(line, x, y + i * (size + 8), size, color, bold));
+      const bottom = 1580;
+      let y = 250;
+      const continuePage = title => { ship(); fresh(); text(title, 80, 120, 24, '#53716f'); y = 180; };
+      fresh();
+      text('03 ИСТОРИЯ ПИТАНИЯ', 80, 120, 24, '#53716f');
+      text('Рационы и кормления', 80, 175, 36);
+      y = 240;
+      const ordered = feeds.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')) || String(a.meal || '').localeCompare(String(b.meal || '')));
+      if (!ordered.length) text('Записей кормлений пока нет.', 105, y, 24, '#53716f');
+      ordered.forEach(row => {
+        const title = `${row.foodName || row.name || 'Корм'} · ${row.grams || 0} г`;
+        const lines = wrap(title, 980, 24, true);
+        const height = 36 + lines.length * 32 + 18;
+        if (y + height > bottom) continuePage('03 ИСТОРИЯ ПИТАНИЯ');
+        box(y, height);
+        text(row.date || 'Дата не указана', 105, y + 30, 18, '#53716f');
+        write(lines, 105, y + 66, 24, '#07383a', true);
+        y += height + 16;
+      });
+      const allergySource = Array.isArray(p.allergens) ? (p.allergens.filter(Boolean).join(', ') || 'не указаны') : (p.allergens || 'не указаны');
+      const allergyLines = wrap(`Аллергии: ${ru(allergySource)}`, 980, 22, false);
+      const noteLines = wrap(notes.length ? notes.map(item => ru(item.text || item.name || 'Наблюдение')).join(' | ') : 'Наблюдений владельца пока нет.', 980, 20, false);
+      const allergyHeight = 78 + allergyLines.length * 30 + noteLines.length * 28 + 16;
+      if (y + allergyHeight > bottom) continuePage('04 АЛЛЕРГИИ И ИЗМЕНЕНИЯ СОСТОЯНИЯ');
+      box(y, allergyHeight);
+      text('04 АЛЛЕРГИИ И ИЗМЕНЕНИЯ СОСТОЯНИЯ', 95, y + 36, 20, '#53716f');
+      write(allergyLines, 95, y + 78, 22, '#07383a', false);
+      write(noteLines, 95, y + 78 + allergyLines.length * 30, 20, '#53716f', false);
+      y += allergyHeight + 18;
+      const summaryHeight = 200;
+      if (y + summaryHeight > bottom) continuePage('05 ИТОГОВАЯ СВОДКА');
+      box(y, summaryHeight, true);
+      text('05 ИТОГОВАЯ СВОДКА', 95, y + 36, 20, '#53716f');
+      text(`Текущий вес: ${last.toFixed(1).replace('.', ',')} кг`, 95, y + 88, 26);
+      text(`Кормлений: ${feeds.length} · записей веса: ${weights.length}`, 95, y + 136, 24);
+      text('Отчёт содержит только внесённые данные.', 95, y + 176, 19, '#53716f');
+      ship();
+      doc.save(`nutripate-vet-report-${p.name || 'pet'}.pdf`); toast('PDF-отчёт скачан');
     };
     const photo = new Image(); photo.onload = () => draw(photo); photo.onerror = () => draw(null); photo.src = typeof petPhoto === 'function' ? petPhoto(p) : '';
     if (photo.complete && photo.naturalWidth) draw(photo);
