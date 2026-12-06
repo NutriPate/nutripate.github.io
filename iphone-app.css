@@ -162,7 +162,7 @@ h1,h2,h3,h4,p,small,span,li,a{overflow-wrap:normal!important;word-break:normal!i
 .filter-sheet{color:#092f32;font-size:13px}
 body .filter-sheet h2{margin:0 0 12px!important;color:#092f32!important;font-size:18px!important;font-weight:700!important;line-height:1.2!important}
 .modal .filter-sheet .filter-segment button,.modal .filter-sheet .filter-pill{font-size:13px!important;font-weight:600!important;min-height:0!important;padding:5px 10px!important}
-.filter-back{border:0;background:transparent;color:#092f32;font-size:18px;padding:0 0 8px;cursor:pointer}
+.filter-back{display:grid;place-items:center;width:44px;height:44px;margin:0 0 4px;border:0;background:transparent;color:#092f32;font-size:34px;line-height:1;padding:0;cursor:pointer}
 .filter-row,.filter-pills{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .filter-label{margin:10px 0 6px;color:#092f32;font-size:13px}
 .filter-segment{display:flex;overflow:hidden;border:1px solid #13b5b5;border-radius:999px;background:#fff}
@@ -271,11 +271,11 @@ body .screen-title h1,body .food-parity .screen-title h1,body .diary-parity .scr
 .pet-form .choice-chip{display:block!important;width:100%!important;min-width:0!important;font-size:14px!important}
 .pet-form .choice-chip span{display:flex!important;align-items:center!important;justify-content:center!important;width:100%!important;min-height:48px!important;height:48px!important;padding:8px 10px!important;border-radius:16px!important;text-align:center!important;line-height:1.2!important}
 .ration-target-note{margin:-3px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:#f4faf8;color:var(--ink);font-size:12px;line-height:1.4}
-.food-nutrition{margin:16px 0;padding:16px;border:0;border-radius:16px;background:#D9F3F2;color:#092F32}
+.food-nutrition{margin:16px 0;padding:16px;border:0;border-radius:32px;background:#D9F3F2;color:#092F32}
 .food-nutrition h3{margin:0 0 12px;color:#092F32;font-size:17px;font-weight:700}
 .food-nutrition-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.food-nutrition-item{display:flex;flex-direction:column;gap:2px;min-width:0;padding:11px 12px;border:0;border-radius:16px;background:#fff!important}
-.app-parity-food .food-detail-hero,.app-parity-food .food-nutrition,.app-parity-food .food-nutrition-item,.app-parity-food .food-brief,.app-parity-food .food-why,.app-parity-food .food-why-button,.app-parity-food .food-detail-actions>button,.app-parity-food .food-detail-actions>.food-page-link{border-radius:16px!important}
+.food-nutrition-item{display:flex;flex-direction:column;gap:2px;min-width:0;padding:11px 12px;border:0;border-radius:32px;background:#fff!important}
+.app-parity-food .food-detail-hero,.app-parity-food .food-nutrition,.app-parity-food .food-nutrition-item,.app-parity-food .food-brief,.app-parity-food .food-why,.app-parity-food .food-why-button,.app-parity-food .food-detail-actions>button,.app-parity-food .food-detail-actions>.food-page-link{border-radius:32px!important}
 .food-why{margin:0 0 12px;padding:14px 16px;background:#D9F3F2;color:#092F32}
 .food-why p{margin:0;color:#092F32;font-size:14px!important;line-height:1.45}
 .food-why-button{margin-bottom:8px}

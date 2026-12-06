@@ -699,6 +699,12 @@
         return;
       }
       accountEmail = data.user.email || '';
+      window.nutripateAccountEmail = accountEmail;
+      if (typeof state !== 'undefined') {
+        const meta = data.user.user_metadata || {};
+        state.owner = Object.assign({}, state.owner, { email: accountEmail });
+        if (!state.owner.name && meta.display_name) state.owner.name = String(meta.display_name);
+      }
       const sessionResult = await client.auth.getSession();
       const session = sessionResult.data && sessionResult.data.session;
       if (sessionResult.error || !session || session.user.id !== data.user.id) return;
@@ -906,23 +912,30 @@
       if (document.getElementById('webAuthNote')) note(text, true);
       else if (typeof toast === 'function') toast(text);
     };
-    if (name.length < 2) return fail('Напишите имя — хотя бы 2 буквы.');
-    const { data } = await client.auth.getSession();
-    if (!data.session) return fail('Сначала войдите, чтобы имя сохранилось в аккаунте.');
-    if (typeof window.nutripateReadState === 'function' && typeof window.nutripateReplaceState === 'function') {
-      const current = window.nutripateReadState() || {};
-      const owner = Object.assign({}, current.owner, { name, email: accountEmail || (current.owner && current.owner.email) || '' });
-      window.nutripateReplaceState(Object.assign({}, current, { owner }));
-    } else if (typeof state !== 'undefined') {
-      state.owner = Object.assign({}, state.owner, { name });
-      if (typeof save === 'function') save();
+    try {
+      if (name.length < 2) return fail('Напишите имя — хотя бы 2 буквы.');
+      const sessionResult = await client.auth.getSession().catch(() => null);
+      const session = sessionResult && sessionResult.data && sessionResult.data.session;
+      if (!session) return fail('Сначала войдите, чтобы имя сохранилось в аккаунте.');
+      if (typeof state !== 'undefined') {
+        state.owner = Object.assign({}, state.owner, { name, email: accountEmail || (state.owner && state.owner.email) || '' });
+        if (typeof save === 'function') save();
+      }
+      if (typeof render === 'function') render();
+      if (typeof toast === 'function') toast('Имя сохранено');
+      try {
+        lastPayload = '';
+        await pushAccount();
+        const updated = await client.auth.updateUser({ data: { display_name: name } });
+        if (updated && updated.error) fail('Имя сохранено на этом устройстве. На сервере пока не обновилось.');
+      } catch (error) {
+        console.error(error);
+        fail('Имя сохранено на этом устройстве. На сервере пока не обновилось.');
+      }
+    } catch (error) {
+      console.error(error);
+      fail('Не удалось сохранить имя.');
     }
-    lastPayload = '';
-    await pushAccount();
-    const updated = await client.auth.updateUser({ data: { display_name: name } });
-    if (updated.error) return fail('Имя записано в дневнике. На сервере пока не обновилось — попробуйте ещё раз.');
-    if (typeof toast === 'function') toast('Имя сохранено');
-    if (typeof render === 'function') render();
   }
 
   async function logout() {

@@ -15,13 +15,13 @@
   stockDaysLabel=function(){
     const f=chosenFood(),r=currentStock(),day=Number(dailyGrams())||0;
     if(!f)return 'Нет корма';
-    const left=Math.max(0,Math.round(Number(r?.left)||0)),days=day?Math.floor(left/day):0;
-    return left>0?`≈ ${days} ${days===1?'день':days>=2&&days<=4?'дня':'дней'}`:'Корм закончился';
+    const left=Math.max(0,Math.round(Number(r?.left)||0)),days=left>0&&day?Math.max(1,Math.ceil(left/day)):0;
+    return left>0?`${days} ${days===1?'день':days>=2&&days<=4?'дня':'дней'}`:'Корм закончился';
   }
   stockModal=function(){
     const p=activePet(),f=chosenFood(),r=currentStock();
     if(!p||!f)return toast('Сначала выберите корм');
-    const left=Math.max(0,Math.round(Number(r?.left)||0)),days=dailyGrams()?Math.floor(left/Number(dailyGrams())):0;
+    const left=Math.max(0,Math.round(Number(r?.left)||0)),day=Number(dailyGrams())||0,days=left>0&&day?Math.max(1,Math.ceil(left/day)):0;
     openModal(`<h2>Запас корма</h2><p class="muted">Остаток рассчитывается автоматически по массе упаковки из карточки корма и отмеченным кормлениям.</p><div class="card mint-card"><b>${esc(f.brand)} · ${esc(f.name)}</b><p>Вес упаковки: ${r.pack} г</p><p>Осталось: ${left} г</p><p>Примерно хватит: ${days} ${days===1?'день':days>=2&&days<=4?'дня':'дней'}</p></div><button class="primary full" onclick="modal.close()">Понятно</button>`);
   };
   saveStockWeb=function(){toast('Запас обновляется автоматически после кормления')};
