@@ -66,7 +66,7 @@
     .web-auth-form{display:grid;gap:12px}
     .web-auth-form label{display:grid;gap:6px;color:#53716f;font-size:13px}
     .web-auth-form input[type=text],.web-auth-form input[type=email]{width:100%;box-sizing:border-box;border:1px solid #d8e5e1;border-radius:14px;padding:14px 15px;background:#fff;color:#07383a;font:16px Montserrat,sans-serif}
-    .web-auth-code{letter-spacing:.24em}
+    .web-auth-code{letter-spacing:0}
     .web-auth-note{font-size:12px;color:#53716f;margin-top:14px}
     .web-auth-error{color:#9b3b3b}
     .web-account-pro-status{display:grid;gap:4px;margin:12px 0;padding:14px 16px;border:1px solid #cce5df;border-radius:14px;background:#effaf8;color:#07383a}
@@ -232,7 +232,7 @@
     if (lower.includes('error sending') || lower.includes('smtp')) return 'Почтовый сервис не смог отправить код. Попробуйте позже.';
     const seconds = message.match(/(\d+)\s*second/i);
     if (lower.includes('rate') || lower.includes('once every') || lower.includes('security purposes')) return 'Вы сможете повторно запросить код через ' + (seconds ? seconds[1] : '60') + ' секунд.';
-    if (lower.includes('otp') || lower.includes('token') || lower.includes('invalid') || lower.includes('expired')) return 'Введите правильный код для прохождения верификации.';
+    if (lower.includes('otp') || lower.includes('expired') || lower.includes('token has')) return 'Этот код уже не действует. Нажмите «Получить код» и введите цифры из самого нового письма. Предыдущее письмо после этого не подойдёт.';
     if (lower.includes('email')) return 'Проверьте адрес почты.';
     if (/[А-Яа-яЁё]/.test(message)) return message;
     return 'Не получилось. Попробуйте ещё раз.';
@@ -851,22 +851,36 @@
     window.__codeSentAt = Date.now();
     pendingEmail = email;
     pendingMode = createUser ? 'signup' : 'login';
-    if (createUser) note('Код отправлен на ' + email + '. Если письма нет во входящих, откройте спам. Аккаунт будет создан только для этой почты.');
-    else note('Код отправлен на ' + email + '. Если письма нет во входящих, откройте спам.');
+    if (createUser) note('Новый код отправлен на ' + email + '. Введите цифры из этого письма, включая ноль в начале. Код из предыдущего письма уже не подойдёт.');
+    else note('Новый код отправлен на ' + email + '. Введите цифры из этого письма, включая ноль в начале. Код из предыдущего письма уже не подойдёт.');
   }
 
   async function verifyCode() {
+    if (window.__verifyBusy) return;
+    window.__verifyBusy = true;
+    try {
     const email = (document.getElementById('webAuthEmail').value || '').trim().toLowerCase();
-    const token = (document.getElementById('webAuthCode').value || '').replace(/\s/g, '');
+    const token = (document.getElementById('webAuthCode').value || '').replace(/\D/g, '');
     if (authMode === 'signup' && !signupName()) return;
     if (authMode === 'signup' && !signupConsent()) return;
     if (authMode === 'signup') pendingMode = 'signup';
     if (!email.includes('@')) return note('Сначала укажите почту.', true);
     if (pendingEmail && email !== pendingEmail) return note('Код запрошен для ' + pendingEmail, true);
-    if (!/^\d{6}$/.test(token)) return note('Введите правильный код для прохождения верификации.', true);
+    if (token.length < 6) return note('Введите все цифры из письма, включая ноль в начале.', true);
     note('Проверяем код…');
-    const { error } = await boundedAuth(client.auth.verifyOtp({ email, token, type: 'email' }));
-    if (error) return note(explain(error), true);
+    let error = null;
+    for (const type of ['email', 'magiclink', 'signup']) {
+      const result = await boundedAuth(client.auth.verifyOtp({ email, token, type }));
+      error = result && result.error;
+      if (!error) break;
+      const message = String(error.message || error.msg || '').toLowerCase();
+      const code = String(error.code || error.error_code || '');
+      if (code !== 'otp_expired' && !message.includes('expired') && !message.includes('token') && !message.includes('otp')) break;
+    }
+    if (error) {
+      const session = await client.auth.getSession().catch(() => null);
+      if (!(session && session.data && session.data.session)) return note(explain(error), true);
+    }
     window.__authNote = '';
     await pullAccount();
     // Account-state hydration preserves the current screen by design. Once
@@ -879,6 +893,9 @@
     document.getElementById('webAuthEmail')?.blur();
     document.getElementById('webAuthCode')?.blur();
     if (typeof render === 'function') render();
+    } finally {
+      window.__verifyBusy = false;
+    }
   }
 
   async function saveOwnName(explicit) {
