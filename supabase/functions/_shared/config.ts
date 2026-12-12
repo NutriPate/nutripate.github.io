@@ -1,5 +1,5 @@
 export const plans = {
-  month: { months: 1, amount: '349.00', title: 'NutriPate PRO — 1 мес.' },
+  month: { months: 1, amount: '299.00', title: 'NutriPate PRO — 1 мес.' },
   half_year: { months: 6, amount: '1599.00', title: 'NutriPate PRO — 6 мес.' },
   year: { months: 12, amount: '2999.00', title: 'NutriPate PRO — 12 мес.' },
 } as const;

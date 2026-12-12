@@ -118,7 +118,7 @@ body{background:#FFFFFF!important;color:#07383A!important}
 #plan-12:checked ~ .selected-plan #planSaving:after{content:'Экономия 16%';font-size:14px}
 #plan-6:checked ~ .selected-plan #planPrice:after{content:'1 599 ₽';font-size:34px}
 #plan-12:checked ~ .selected-plan #planPrice:after{content:'2 999 ₽';font-size:34px}
-#plan-6:checked ~ .selected-plan #planNote:after{content:'за 6 месяцев · ≈ 266 ₽ / месяц';font-size:14px}
+#plan-6:checked ~ .selected-plan #planNote:after{content:'за 6 месяцев · ≈ 267 ₽ / месяц';font-size:14px}
 #plan-12:checked ~ .selected-plan #planNote:after{content:'за 12 месяцев · ≈ 250 ₽ / месяц';font-size:14px}
 </style>
 <style id="plan-no-js-fallback">
@@ -130,7 +130,7 @@ body{background:#FFFFFF!important;color:#07383A!important}
 #plan-12:checked ~ .selected-plan #planSaving:after{content:'Экономия 16%';font-size:14px}
 #plan-6:checked ~ .selected-plan #planPrice:after{content:'1 599 ₽';font-size:34px}
 #plan-12:checked ~ .selected-plan #planPrice:after{content:'2 999 ₽';font-size:34px}
-#plan-6:checked ~ .selected-plan #planNote:after{content:'за 6 месяцев · ≈ 266 ₽ / месяц';font-size:14px}
+#plan-6:checked ~ .selected-plan #planNote:after{content:'за 6 месяцев · ≈ 267 ₽ / месяц';font-size:14px}
 #plan-12:checked ~ .selected-plan #planNote:after{content:'за 12 месяцев · ≈ 250 ₽ / месяц';font-size:14px}
 </style>
 <style id="mobile-horizontal-overflow-fix">
@@ -272,7 +272,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden!important}
 <input class="plan-radio" id="plan-1" type="radio" name="pricing-period" checked>
 <input class="plan-radio" id="plan-6" type="radio" name="pricing-period">
 <input class="plan-radio" id="plan-12" type="radio" name="pricing-period">
-<div class="plans"><label class="plan active" for="plan-1" data-price="299 ₽" data-note="299 ₽ / месяц" data-saving="Без скидки"><span>1 месяц</span><b>299 ₽</b><small>299 ₽ / месяц</small></label><label class="plan" for="plan-6" data-price="1 599 ₽" data-note="266 ₽ / месяц" data-saving="Экономия 11%"><span>6 месяцев</span><b>1 599 ₽</b><small>266 ₽ / месяц</small><em>−11%</em></label><label class="plan" for="plan-12" data-price="2 999 ₽" data-note="250 ₽ / месяц" data-saving="Экономия 16%"><span>12 месяцев</span><b>2 999 ₽</b><small>250 ₽ / месяц</small><em>−16%</em></label></div><div class="selected-plan"><span id="planSaving">Без скидки</span><strong id="planPrice">299 ₽</strong><small id="planNote">299 ₽ / месяц</small></div><button class="button button-brand full" id="subscribeButton" type="button">Подключить позже</button><p class="form-note" id="subscribeNote">Оплата пока не подключена. Кнопка оставлена как место под будущий платёжный сценарий.</p></div></div></section>
+<div class="plans"><label class="plan active" for="plan-1" data-price="299 ₽" data-note="299 ₽ / месяц" data-saving="Без скидки"><span>1 месяц</span><b>299 ₽</b><small>299 ₽ / месяц</small></label><label class="plan" for="plan-6" data-price="1 599 ₽" data-note="267 ₽ / месяц" data-saving="Экономия 11%"><span>6 месяцев</span><b>1 599 ₽</b><small>267 ₽ / месяц</small><em>−11%</em></label><label class="plan" for="plan-12" data-price="2 999 ₽" data-note="250 ₽ / месяц" data-saving="Экономия 16%"><span>12 месяцев</span><b>2 999 ₽</b><small>250 ₽ / месяц</small><em>−16%</em></label></div><div class="selected-plan"><span id="planSaving">Без скидки</span><strong id="planPrice">299 ₽</strong><small id="planNote">299 ₽ / месяц</small></div><button class="button button-brand full" id="subscribeButton" type="button">Подключить позже</button><p class="form-note" id="subscribeNote">Оплата пока не подключена. Кнопка оставлена как место под будущий платёжный сценарий.</p></div></div></section>
 
     <section class="section web-section" id="web-app"><div class="web-card"><div><p class="eyebrow">ДЛЯ IPHONE И APPLE</p><h2>Веб-версия<br>NutriPate уже здесь<span class="web-title-punctuation">.</span></h2><p>На iPhone и других устройствах Apple приложение откроется прямо в браузере — без отдельной установки. Откройте веб-приложение прямо в браузере и пользуйтесь им без отдельной установки.</p><span class="status-chip">Доступно в браузере</span></div><div class="browser-window"><div class="browser-bar"><i></i><i></i><i></i><span>app.nutripate.ru</span></div><div class="browser-content"><div class="mini-logo">Nutri<span>Pate</span></div><b>NutriPate<br>всегда под рукой</b><p class="browser-note">Рацион, корма и дневник — прямо в Safari.</p><a class="button button-brand" href="iphone-app.html?v=recommendation3">Открыть веб-версию</a></div></div></div></section>
 
@@ -297,7 +297,7 @@ const proSection = document.querySelector('#pro');
 if (compareSection && proSection) proSection.before(compareSection);
 const planData = [
   {label:'1 месяц', price:'299 ₽', note:'за 1 месяц', saving:'Без скидки', discount:''},
-  {label:'6 месяцев', price:'1 599 ₽', note:'за 6 месяцев · ≈ 266 ₽ / месяц', saving:'Экономия 11%', discount:'−11%'},
+  {label:'6 месяцев', price:'1 599 ₽', note:'за 6 месяцев · ≈ 267 ₽ / месяц', saving:'Экономия 11%', discount:'−11%'},
   {label:'12 месяцев', price:'2 999 ₽', note:'за 12 месяцев · ≈ 250 ₽ / месяц', saving:'Экономия 16%', discount:'−16%'}
 ];
 plans.forEach((plan, index) => {
@@ -314,7 +314,7 @@ if (planData[0]) {
   planSaving.textContent = planData[0].saving;
 }
 const compareProPrice = document.querySelector('.tier-pro .tier-head strong');
-if (compareProPrice) compareProPrice.innerHTML = 'от 250 ₽<small>/ месяц</small>';
+if (compareProPrice) compareProPrice.innerHTML = '299 ₽<small>/ месяц</small>';
 document.querySelectorAll('a[href="#pro"]').forEach((link) => { link.textContent = 'Подключить Pro'; });
 
 function applyPlan(plan) {
